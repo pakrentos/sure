@@ -161,8 +161,9 @@ RSpec.describe 'API V1 Transactions', type: :request do
       parameter name: :max_amount, in: :query, type: :number, required: false,
                 description: 'Maximum signed amount, inclusive; at most 20 digits written out, or 422'
       parameter name: :type, in: :query, required: false,
-                description: 'income lists negative amounts and expense positive ones, transfers included; case is ignored',
-                schema: { type: :string, enum: %w[income expense] }
+                description: 'income lists negative amounts and expense positive ones, transfers included; ' \
+                             'refund lists transactions of kind refund, linked to a purchase or not; case is ignored',
+                schema: { type: :string, enum: %w[income expense refund] }
       parameter name: :search, in: :query, type: :string, required: false,
                 description: 'Search by name, notes, or merchant name; surrounding spaces are ignored'
       parameter name: :account_ids, in: :query, required: false,
@@ -488,7 +489,7 @@ RSpec.describe 'API V1 Transactions', type: :request do
         run_test!
       end
 
-      response '422', 'validation error - unknown nature, an amount or nature change on a transfer, malformed tag_ids, or a tag, category or merchant id the family cannot use' do
+      response '422', 'validation error - unknown nature, an amount or nature change on a transfer, malformed tag_ids, a tag, category or merchant id the family cannot use, or a refund mark the transaction cannot take (money going out, a transfer, or taking it off a linked refund)' do
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         let(:body) { { transaction: { tag_ids: [ SecureRandom.uuid ] } } }
