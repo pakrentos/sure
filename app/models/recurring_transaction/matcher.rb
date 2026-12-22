@@ -585,6 +585,7 @@ class RecurringTransaction
                                  .where(entryable_type: "Transaction")
                                  .not_excluded_or_split_parent
                                  .where("transactions.kind NOT IN (?) OR transactions.id IN (?)", Transaction::TRANSFER_KINDS, transfer_destinations.keys)
+                                 .where.not("transactions.kind": "refund")
                                  .where.not(id: confirmed_allocations.select(:entry_id))
                                  .includes(entryable: :merchant)
 
