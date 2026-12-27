@@ -15,7 +15,8 @@ image of the same release can run on the same data.
 
 `Dockerfile.ours` puts this branch on top of the upstream image, so it builds in minutes on the server itself:
 
-    docker build -f Dockerfile.ours --build-arg UPSTREAM=2026.12.9 -t sure-ours:$(cat OURS_VERSION) .
+    docker build -f Dockerfile.ours --build-arg UPSTREAM=2026.12.9 \
+      --build-arg COMMIT=$(git rev-parse HEAD) -t sure-ours:$(cat OURS_VERSION) .
 
 ## Taking a new upstream release
 
