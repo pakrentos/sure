@@ -320,7 +320,7 @@ class Onchain::EvmAdapterTest < ActiveSupport::TestCase
   end
 
   test "an Etherscan key is ignored on networks the registry does not enable it for" do
-    optimism = Onchain::Chains.adapter_for("polygon", credentials: { etherscan_api_key: "key" })
+    optimism = Onchain::Chains.adapter_for("optimism", credentials: { etherscan_api_key: "key" })
 
     assert_instance_of Provider::Blockscout, optimism.history_backend
   end
