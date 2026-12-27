@@ -52,7 +52,11 @@ class OnchainWalletAccount < ApplicationRecord
 
   # Writes this row into the account it is linked to.
   def processor
-    (chain == Onchain::Chains::DEFI ? DefiProcessor : Processor).new(self)
+    (defi? ? DefiProcessor : Processor).new(self)
+  end
+
+  def defi?
+    chain == Onchain::Chains::DEFI
   end
 
   def chain_definition
@@ -70,7 +74,7 @@ class OnchainWalletAccount < ApplicationRecord
   end
 
   def display_name
-    "#{symbol} · #{truncated_address}"
+    "#{defi? ? chain_label : symbol} · #{truncated_address}"
   end
 
   # The asset identity this row stands for, so the importer can match it against

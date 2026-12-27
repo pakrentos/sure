@@ -26,6 +26,8 @@ class OnchainWalletAccount::DefiProcessorTest < ActiveSupport::TestCase
     assert_equal({ "DEFI:BASE_40ACRES" => 2000, "DEFI:OP_LYRA2" => 50 }, holdings_on(Date.current))
     assert_equal [ 164_000, 0, "RUB" ], [ @account.balance, @account.cash_balance, @account.currency ]
     assert Security.find_by!(ticker: "DEFI:BASE_40ACRES").offline?
+    assert_equal "DeFi positions · 0xd8da…6045", @account.name
+    assert_equal "op_lyra2 (Optimism)", Security.find_by!(ticker: "DEFI:OP_LYRA2").name
   end
 
   test "a new protocol appears by itself and one that was left goes to zero" do

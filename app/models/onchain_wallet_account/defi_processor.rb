@@ -9,6 +9,12 @@
 class OnchainWalletAccount::DefiProcessor
   TICKER_PREFIX = "DEFI:"
 
+  # The index's own ids for networks, where they are not already their names.
+  CHAIN_NAMES = {
+    "eth" => "Ethereum", "op" => "Optimism", "arb" => "Arbitrum", "matic" => "Polygon", "xdai" => "Gnosis",
+    "scrl" => "Scroll", "bsc" => "BNB Chain", "avax" => "Avalanche", "era" => "zkSync", "uni" => "Unichain"
+  }.freeze
+
   attr_reader :onchain_wallet_account
 
   def initialize(onchain_wallet_account)
@@ -78,7 +84,8 @@ class OnchainWalletAccount::DefiProcessor
 
     # Offline, so no market data provider is ever asked about it.
     def security_for(position)
-      name = "#{position["name"]} (#{position["chain"].to_s.titleize})"
+      chain = position["chain"].to_s
+      name = "#{position["name"]} (#{CHAIN_NAMES.fetch(chain, chain.titleize)})"
 
       Security.find_or_create_by!(ticker: "#{TICKER_PREFIX}#{position["id"]}".upcase) do |security|
         security.name = name
