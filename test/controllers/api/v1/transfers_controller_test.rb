@@ -57,6 +57,84 @@ class Api::V1::TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response_data["transfers"].map { |transfer| transfer["id"] }, @other_transfer.id
   end
 
+  test "links two transactions as a confirmed transfer, once" do
+    outflow, inflow = transaction_pair(75)
+
+    assert_difference "Transfer.count", 1 do
+      2.times { post_transfer(inflow, outflow) }
+    end
+
+    transfer = outflow.reload.transfer
+    assert transfer.confirmed?
+    assert_equal inflow, transfer.inflow_transaction
+    assert_equal %w[funds_movement funds_movement], [ outflow, inflow ].map { |side| side.reload.kind }
+    assert_response :success
+  end
+
+  test "confirms the pending match of the same pair" do
+    outflow, inflow = transaction_pair(75)
+    pending = Transfer.create!(outflow_transaction: outflow, inflow_transaction: inflow)
+
+    post_transfer(outflow, inflow)
+
+    assert_response :created
+    assert pending.reload.confirmed?
+  end
+
+  test "a pending match with something else gives way" do
+    outflow, inflow = transaction_pair(75)
+    lookalike = create_transaction(@account, amount: 75, date: Date.parse("2024-02-02"), name: "Shop")
+    lookalike.update!(kind: "standard")
+    guess = Transfer.create!(outflow_transaction: lookalike, inflow_transaction: inflow)
+
+    post_transfer(outflow, inflow)
+
+    assert_response :created
+    assert_not Transfer.exists?(guess.id)
+    assert_equal outflow, inflow.reload.transfer.outflow_transaction
+    assert_equal "standard", lookalike.reload.kind
+  end
+
+  test "a confirmed transfer is not taken apart" do
+    inflow = transaction_pair(100).last
+
+    post_transfer(@transfer.outflow_transaction, inflow)
+
+    assert_response :unprocessable_entity
+    assert @transfer.reload.confirmed?
+    assert_nil inflow.reload.transfer
+  end
+
+  test "amounts that do not match are refused and the pending match stays" do
+    outflow, inflow = transaction_pair(75)
+    guess = Transfer.create!(outflow_transaction: outflow, inflow_transaction: inflow)
+    other = create_transaction(@destination_account, amount: -30, date: Date.parse("2024-02-01"), name: "Other")
+
+    post_transfer(outflow, other)
+
+    assert_response :unprocessable_entity
+    assert guess.reload.pending?
+  end
+
+  test "one transaction is not a transfer, and another family's is not found" do
+    outflow = transaction_pair(75).first
+
+    post_transfer(outflow, outflow)
+    assert_response :unprocessable_entity
+
+    post_transfer(outflow, @other_transfer.inflow_transaction)
+    assert_response :not_found
+  end
+
+  test "linking needs a write key" do
+    outflow, inflow = transaction_pair(75)
+
+    post api_v1_transfers_url, params: transfer_params(outflow, inflow), headers: api_headers(@api_key), as: :json
+
+    assert_response :forbidden
+    assert_nil outflow.reload.transfer
+  end
+
   test "permits read write scope" do
     read_write_key = ApiKey.create!(
       user: @user,
@@ -189,6 +267,25 @@ class Api::V1::TransfersControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+    def transaction_pair(amount, date: Date.parse("2024-02-01"))
+      [
+        create_transaction(@account, amount: amount, date: date, name: "Out"),
+        create_transaction(@destination_account, amount: -amount, date: date, name: "In")
+      ].each { |transaction| transaction.update!(kind: "standard") }
+    end
+
+    def transfer_params(transaction, counterpart)
+      { transfer: { transaction_id: transaction.id, counterpart_transaction_id: counterpart.id } }
+    end
+
+    def post_transfer(transaction, counterpart)
+      @write_key ||= ApiKey.create!(
+        user: @user, name: "Test Write Key", scopes: [ "read_write" ], source: "mobile",
+        display_key: "test_write_#{SecureRandom.hex(8)}"
+      )
+      post api_v1_transfers_url, params: transfer_params(transaction, counterpart), headers: api_headers(@write_key), as: :json
+    end
 
     def create_transaction(account, amount:, date:, name:)
       entry = account.entries.create!(
