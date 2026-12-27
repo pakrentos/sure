@@ -1,0 +1,24 @@
+# What this fork changes
+
+A personal fork of [we-promise/sure](https://github.com/we-promise/sure). The branch `ours` is a stable upstream release plus the
+changes below; `main` mirrors upstream and is never committed to. No change here touches the database schema, so the upstream
+image of the same release can run on the same data.
+
+- **DeFi positions** (`Onchain::DefiAdapter`, `OnchainWalletAccount::DefiProcessor`): one account per 0x address, a holding per
+  protocol, new protocols appear by themselves. Read from the API behind the Rabby wallet (`Provider::Rabby`): keyless, unofficial,
+  throttles after a few requests in a row.
+- **Wallets behind Blockscout's bot challenge**: an API key (Settings > Self hosting, or `BLOCKSCOUT_API_KEY`) reads
+  `api.blockscout.com`. Base and Polygon need its paid plan, so they are read from Rabby, without transfer history.
+- **`POST /api/v1/transfers`**: links two transactions as a confirmed transfer. The browser extension that imports the banks calls it.
+
+## Building
+
+`Dockerfile.ours` puts this branch on top of the upstream image, so it builds in minutes on the server itself:
+
+    docker build -f Dockerfile.ours --build-arg UPSTREAM=2026.12.9 -t sure-ours:$(cat OURS_VERSION) .
+
+## Taking a new upstream release
+
+1. `git fetch upstream --tags && git merge vX.Y.Z` on `ours`.
+2. Set `OURS_VERSION` to `X.Y.Z.1` (the last number counts our builds of that release).
+3. Run the tests of the files above and a build against a copy of the data, then push.
