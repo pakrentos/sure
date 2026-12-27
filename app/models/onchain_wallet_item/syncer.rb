@@ -53,7 +53,7 @@ class OnchainWalletItem::Syncer
   # changed here is the price history, which no chain read can tell us about.
   def perform_post_sync
     linked_accounts.each do |onchain_account|
-      processor = OnchainWalletAccount::Processor.new(onchain_account)
+      processor = onchain_account.processor
       post_sync_step(onchain_account, "movement repair") { processor.repair_display_only_movements }
       post_sync_step(onchain_account, "revaluation") { processor.revalue }
     end

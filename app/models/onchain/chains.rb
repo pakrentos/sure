@@ -96,6 +96,10 @@ module Onchain
 
     POLKADOT = "polkadot"
 
+    # Not a network of its own: what a 0x address has in DeFi protocols on all of
+    # them, tracked beside the coins it holds.
+    DEFI = "defi"
+
     BUILTIN = [
       Definition.new(
         key: BITCOIN,
@@ -136,6 +140,13 @@ module Onchain
         native: NativeAsset.new(symbol: "DOT", name: "Polkadot", decimals: 10),
         token_kind: nil,
         adapter_class_name: "Onchain::PolkadotAdapter",
+        adapter_options: {}
+      ),
+      Definition.new(
+        key: DEFI,
+        native: NativeAsset.new(symbol: "DEFI", name: "DeFi positions", decimals: 2),
+        token_kind: nil,
+        adapter_class_name: "Onchain::DefiAdapter",
         adapter_options: {}
       )
     ].freeze

@@ -50,6 +50,11 @@ class OnchainWalletAccount < ApplicationRecord
     extra.to_h.dig("onchain_wallet", "assets_truncated") == true
   end
 
+  # Writes this row into the account it is linked to.
+  def processor
+    (chain == Onchain::Chains::DEFI ? DefiProcessor : Processor).new(self)
+  end
+
   def chain_definition
     Onchain::Chains.find(chain)
   end

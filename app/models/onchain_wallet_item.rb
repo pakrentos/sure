@@ -40,7 +40,7 @@ class OnchainWalletItem < ApplicationRecord
   # asset must not stop the rest of the wallet from syncing.
   def process_accounts(onchain_accounts)
     onchain_accounts.map do |onchain_account|
-      OnchainWalletAccount::Processor.new(onchain_account).process
+      onchain_account.processor.process
       { onchain_wallet_account_id: onchain_account.id, success: true }
     rescue StandardError => e
       DebugLogEntry.capture(

@@ -207,7 +207,8 @@ class OnchainWalletItem::Importer
         "name" => asset.name,
         "decimals" => asset.decimals,
         "contract" => asset.contract_key,
-        "quantity" => normalize(asset.quantity).to_s("F")
+        "quantity" => normalize(asset.quantity).to_s("F"),
+        **(asset.details ? { "details" => asset.details } : {})
       }
     end
 

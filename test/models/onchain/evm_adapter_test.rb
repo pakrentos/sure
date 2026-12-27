@@ -45,6 +45,30 @@ class Onchain::EvmAdapterTest < ActiveSupport::TestCase
     assert @adapter.has_activity?(ADDRESS)
   end
 
+  test "an API key reads the same endpoints from Blockscout's own API" do
+    Setting.stubs(:blockscout_api_key).returns("proapi_test")
+    request = stub_request(:get, "https://api.blockscout.com/1/api/v2/addresses/#{ADDRESS}")
+      .with(headers: { "Authorization" => "Bearer proapi_test" })
+      .to_return(status: 200, body: { coin_balance: "5" }.to_json, headers: { "Content-Type" => "application/json" })
+
+    assert Onchain::Chains.adapter_for(Onchain::Chains::ETHEREUM).has_activity?(ADDRESS)
+    assert_requested request
+  end
+
+  test "Base is read from Rabby, with its history marked incomplete" do
+    stub_request(:get, "https://api.rabby.io/v1/user/token_list?id=#{ADDRESS.downcase}&chain_id=base&is_all=false")
+      .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: [
+        { id: "base", symbol: "ETH", decimals: 18, amount: 0.25, price: 1500, is_core: true },
+        { id: USDC, symbol: "USDC", decimals: 6, amount: 27, price: 1, is_core: true }
+      ].to_json)
+
+    snapshot = Onchain::Chains.adapter_for("base").fetch_snapshot(ADDRESS)
+
+    assert_equal({ "ETH" => 0.25.to_d, "USDC" => 27.to_d }, snapshot.assets.to_h { |asset| [ asset.symbol, asset.quantity ] })
+    assert snapshot.assets.all?(&:notable?)
+    assert snapshot.history_truncated?
+  end
+
   test "an empty address is not detected" do
     stub_summary(coin_balance: "0")
 
@@ -296,9 +320,9 @@ class Onchain::EvmAdapterTest < ActiveSupport::TestCase
   end
 
   test "an Etherscan key is ignored on networks the registry does not enable it for" do
-    polygon = Onchain::Chains.adapter_for("polygon", credentials: { etherscan_api_key: "key" })
+    optimism = Onchain::Chains.adapter_for("polygon", credentials: { etherscan_api_key: "key" })
 
-    assert_instance_of Provider::Blockscout, polygon.history_backend
+    assert_instance_of Provider::Blockscout, optimism.history_backend
   end
 
   test "with a key configured, balances still come from the indexer and history from Etherscan" do

@@ -8,13 +8,16 @@
 # contract/mint. It is what the partial unique indexes on
 # onchain_wallet_accounts key off.
 module Onchain
-  Asset = Data.define(:kind, :symbol, :name, :decimals, :quantity, :contract, :notable) do
+  Asset = Data.define(:kind, :symbol, :name, :decimals, :quantity, :contract, :notable, :details) do
     # `notable` means the data source treats this as a real asset the holder
     # probably cares about: a priced holding worth more than dust on an EVM
     # indexer, a place on Solana's verified token list. Anyone can mint a token
     # with a plausible three-letter symbol, so the symbol itself says nothing —
     # this is what separates an asset from an airdrop.
-    def initialize(kind:, symbol:, name:, decimals:, quantity:, contract:, notable: false)
+    #
+    # `details` is what an asset is made of, for one that is a sum of parts
+    # (see Onchain::DefiAdapter); nil for a coin or a token.
+    def initialize(kind:, symbol:, name:, decimals:, quantity:, contract:, notable: false, details: nil)
       super
     end
 

@@ -293,6 +293,12 @@ en:
         step_2_html: 'Go to your <a href="https://eodhd.com/cp/dashboard" target="_blank" rel="noopener noreferrer" class="underline">Dashboard</a> to find your API token.'
         step_3: Copy your API token and paste it below.
         rate_limit_warning: "EODHD free tier is limited to 20 API calls per day and 1 year of history. Paid plan only: set EODHD_MAX_REQUESTS_PER_DAY to your plan's daily limit; this also lifts the history limit."
+      blockscout_settings:
+        title: Blockscout
+        description_html: 'Reads crypto wallets on Ethereum, Arbitrum, Optimism and Gnosis. Its public sites refuse programs, so create a free key at <a href="https://dev.blockscout.com" target="_blank" rel="noopener noreferrer" class="underline">dev.blockscout.com</a>.'
+        env_configured_message: Successfully configured through the BLOCKSCOUT_API_KEY environment variable.
+        label: API Key
+        placeholder: Paste your Blockscout API key
       mansa_settings:
         title: Mansa
         description: Enter the API key from Mansa API. Supports 20 African stock exchanges, including NGX (Nigerian Exchange), JSE, NSE (Kenya), GSE (Ghana) and BRVM -- several of which no other provider here covers.

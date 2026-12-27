@@ -113,6 +113,7 @@ class Setting < RailsSettings::Base
   # New provider API keys (encrypted at rest — see EncryptedSettingFields below)
   field :tiingo_api_key, type: :string, default: ENV["TIINGO_API_KEY"]
   field :eodhd_api_key, type: :string, default: ENV["EODHD_API_KEY"]
+  field :blockscout_api_key, type: :string, default: ENV["BLOCKSCOUT_API_KEY"]
   field :alpha_vantage_api_key, type: :string, default: ENV["ALPHA_VANTAGE_API_KEY"]
   field :tinkoff_invest_api_key, type: :string, default: ENV["TINKOFF_INVEST_API_KEY"]
   # Mansa API (mansaapi.com) — African exchanges, including NGX (Nigeria),
@@ -141,6 +142,7 @@ class Setting < RailsSettings::Base
       twelve_data_api_key
       tiingo_api_key
       eodhd_api_key
+      blockscout_api_key
       alpha_vantage_api_key
       tinkoff_invest_api_key
       mansa_api_key

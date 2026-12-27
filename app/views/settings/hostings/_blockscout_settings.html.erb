@@ -1,0 +1,24 @@
+<div class="space-y-4">
+  <div>
+    <h2 class="font-medium mb-1"><%= t(".title") %></h2>
+    <p class="text-sm text-secondary">
+      <%= ENV["BLOCKSCOUT_API_KEY"].present? ? t(".env_configured_message") : t(".description_html") %>
+    </p>
+  </div>
+
+  <%= styled_form_with model: Setting.new,
+                       url: settings_hosting_path,
+                       method: :patch,
+                       data: {
+                         controller: "auto-submit-form",
+                         "auto-submit-form-trigger-event-value": "blur"
+                       } do |form| %>
+    <%= form.text_field :blockscout_api_key,
+                        label: t(".label"),
+                        type: "password",
+                        placeholder: t(".placeholder"),
+                        value: Setting.blockscout_api_key.present? ? "********" : "",
+                        disabled: ENV["BLOCKSCOUT_API_KEY"].present?,
+                        data: { "auto-submit-form-target": "auto" } %>
+  <% end %>
+</div>

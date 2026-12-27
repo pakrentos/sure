@@ -68,6 +68,12 @@ ru:
         external_assistant_disconnected: Внешний ассистент отключен
       ensure_super_admin_for_onboarding:
         not_authorized: У вас нет прав для выполнения этого действия
+      blockscout_settings:
+        title: Blockscout
+        description_html: 'Читает криптокошельки в Ethereum, Arbitrum, Optimism и Gnosis. Открытые сайты Blockscout не пускают программы, поэтому нужен бесплатный ключ с <a href="https://dev.blockscout.com" target="_blank" rel="noopener noreferrer" class="underline">dev.blockscout.com</a>.'
+        env_configured_message: Успешно настроено через переменную окружения BLOCKSCOUT_API_KEY.
+        label: API-ключ
+        placeholder: Вставьте API-ключ Blockscout
       eodhd_settings:
         description: Введите API токен, предоставленный EODHD. Поддерживает ETF ЕС на LSE, XETRA и других международных биржах.
         env_configured_message: Успешно настроено через переменную окружения EODHD_API_KEY.

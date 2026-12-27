@@ -79,8 +79,8 @@ class Onchain::EvmAdapter
   # have to map onto the chain-agnostic ones.
   def provider_error_classes
     [
-      [ Provider::Blockscout::RateLimitError, Provider::Etherscan::RateLimitError ],
-      [ Provider::Blockscout::Error, Provider::Etherscan::Error ]
+      [ Provider::Blockscout::RateLimitError, Provider::Etherscan::RateLimitError, Provider::Rabby::RateLimitError ],
+      [ Provider::Blockscout::Error, Provider::Etherscan::Error, Provider::Rabby::Error ]
     ]
   end
 
@@ -108,23 +108,34 @@ class Onchain::EvmAdapter
     end
 
     def keyless_backend
-      @keyless_backend ||= Provider::Blockscout.new(
-        chain: chain,
-        base_url: explorer_url,
-        max_pages: Onchain::HistoryBudget.pages
-      )
+      @keyless_backend ||= if rabby?
+        Provider::Rabby.new(chain: chain)
+      else
+        Provider::Blockscout.new(
+          chain: chain,
+          base_url: explorer_url,
+          max_pages: Onchain::HistoryBudget.pages
+        )
+      end
+    end
+
+    # Blockscout serves these chains only on a paid plan, and its public
+    # instances refuse programs. An instance of one's own still comes first.
+    def rabby?
+      Provider::Rabby.chain?(chain) && ENV["BLOCKSCOUT_#{chain.upcase}_URL"].blank?
     end
 
     # Detection asks every candidate network in turn on the request thread, so it
     # reads with the detection budget rather than the sync's: one short attempt,
     # no retry.
     def detection_backend
-      @detection_backend ||= Provider::Blockscout.new(
-        chain: chain,
-        base_url: explorer_url,
-        request_timeout: Onchain::DetectionBudget.timeout,
-        max_retries: Onchain::DetectionBudget.retries
-      )
+      budget = { request_timeout: Onchain::DetectionBudget.timeout, max_retries: Onchain::DetectionBudget.retries }
+
+      @detection_backend ||= if rabby?
+        Provider::Rabby.new(chain: chain, **budget)
+      else
+        Provider::Blockscout.new(chain: chain, base_url: explorer_url, **budget)
+      end
     end
 
     def etherscan_backend

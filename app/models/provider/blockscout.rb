@@ -7,6 +7,11 @@
 # including for wallets that hold only tokens. The instance URL comes from the
 # chain registry; self-hosters running their own indexer can override it with
 # BLOCKSCOUT_<CHAIN>_URL.
+#
+# The public instances turn programs away with a bot challenge. With an API key
+# (Settings > Self hosting, or BLOCKSCOUT_API_KEY) the same endpoints are read
+# from Blockscout's own API instead, which serves every chain in CHAIN_IDS on
+# its free plan.
 class Provider::Blockscout
   include Provider::EvmExplorer
   include HTTParty
@@ -23,6 +28,9 @@ class Provider::Blockscout
   ACTIVITY_FLAGS = %w[has_tokens has_token_transfers has_logs].freeze
 
   ERC20_TYPE = "ERC-20"
+
+  API_URL = "https://api.blockscout.com"
+  CHAIN_IDS = { "ethereum" => 1, "arbitrum" => 42161, "optimism" => 10, "gnosis" => 100 }.freeze
 
   DEFAULT_MAX_PAGES = 10
   MIN_REQUEST_INTERVAL = 0.2
@@ -41,7 +49,9 @@ class Provider::Blockscout
   # so both the per-request timeout and the retry count are the caller's to set.
   def initialize(chain:, base_url:, max_pages: DEFAULT_MAX_PAGES, request_timeout: nil, max_retries: MAX_RETRIES)
     @chain = chain.to_s
-    @base_url = ENV["BLOCKSCOUT_#{@chain.upcase}_URL"].presence || base_url
+    own_instance = ENV["BLOCKSCOUT_#{@chain.upcase}_URL"].presence
+    @api_key = Setting.blockscout_api_key.presence if own_instance.nil? && CHAIN_IDS.key?(@chain)
+    @base_url = own_instance || (@api_key ? "#{API_URL}/#{CHAIN_IDS.fetch(@chain)}" : base_url)
     @max_pages = max_pages
     @request_timeout = request_timeout
     @max_retries = max_retries
@@ -217,6 +227,7 @@ class Provider::Blockscout
     end
 
     def request_options(**options)
+      options = options.merge(headers: { "Authorization" => "Bearer #{@api_key}" }) if @api_key
       return options if @request_timeout.nil?
 
       options.merge(timeout: @request_timeout)
