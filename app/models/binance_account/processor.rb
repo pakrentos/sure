@@ -82,8 +82,14 @@ class BinanceAccount::Processor
       existing_futures = binance_account.raw_transactions_payload&.dig("futures") || {}
       existing_p2p     = binance_account.raw_transactions_payload&.dig("p2p") || []
 
-      # 2. Fetch P2P Trades (This now runs even if you have no spot assets)
+      # 2. Deposits, withdrawals and P2P trades come first and are stored at
+      # once: they are a few requests, and the walk through spot and futures
+      # history below is long enough to run into Binance's limits.
+      read_chain_transactions(provider)
+
       new_p2p = fetch_new_p2p_trades(provider, existing_p2p)
+      process_p2p_trades(new_p2p) if new_p2p.any?
+      remember("p2p" => existing_p2p + new_p2p)
 
       # 3. Handle Spot & Futures symbols
       symbols = extract_trade_symbols
@@ -118,30 +124,26 @@ class BinanceAccount::Processor
       # ensuring a retry happens on the next sync execution.
       process_trades(new_trades_by_symbol, :spot) if new_trades_by_symbol.any?
       process_trades(new_futures_by_symbol, :futures) if new_futures_by_symbol.any?
-      process_p2p_trades(new_p2p) if new_p2p.any?
 
       # 5. Merge Results ONLY after successful DB insertion
       merged_spot    = existing_spot.merge(new_trades_by_symbol) { |_pair, old, new_t| old + new_t }
       merged_futures = existing_futures.merge(new_futures_by_symbol) { |_pair, old, new_t| old + new_t }
-      merged_p2p     = existing_p2p + new_p2p
 
       # 6. Update the Account Payload LAST (Safe Caching Boundary)
-      binance_account.update!(raw_transactions_payload: {
-        "spot"       => merged_spot,
-        "futures"    => merged_futures,
-        "p2p"        => merged_p2p,
-        "chain"      => fetch_chain_transactions(provider),
-        "fetched_at" => Time.current.iso8601
-      })
+      remember("spot" => merged_spot, "futures" => merged_futures, "fetched_at" => Time.current.iso8601)
+    end
+
+    def remember(payload)
+      binance_account.update!(raw_transactions_payload: binance_account.raw_transactions_payload.to_h.merge(payload))
     end
 
     # The transactions behind this account's deposits and withdrawals, as
     # { hash => day }, so that a wallet's transfer to the exchange is known to be
     # one's own (OnchainMovement). A list that cannot be read must not cost the
     # rest of the sync: what is known stays, and the next one asks again.
-    def fetch_chain_transactions(provider)
+    def read_chain_transactions(provider)
       known = binance_account.raw_transactions_payload&.dig("chain") || {}
-      last_read = binance_account.raw_transactions_payload&.dig("fetched_at")&.to_date if known.any?
+      last_read = binance_account.raw_transactions_payload&.dig("chain_read_on")&.to_date if known.any?
       from = last_read ? last_read - 7.days : (binance_account.binance_item&.sync_start_date || 1.year.ago).to_date
 
       found = {}
@@ -154,10 +156,9 @@ class BinanceAccount::Processor
         from = to + 1.day
       end
 
-      known.merge(found)
+      remember("chain" => known.merge(found), "chain_read_on" => Date.current.to_s)
     rescue Provider::Binance::Error, *Provider::HttpTransport::TRANSPORT_ERRORS => e
       Rails.logger.warn("BinanceAccount::Processor - deposits and withdrawals not read: #{e.class}")
-      known
     end
 
     # Fetches only trades newer than what is already cached for the given pair.
