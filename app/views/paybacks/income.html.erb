@@ -1,0 +1,35 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: payback_entry_label(@entry)) %>
+
+  <% dialog.with_body do %>
+    <%= styled_form_with url: transaction_payback_path(@entry), method: :patch, data: { turbo_frame: "_top" }, class: "space-y-4 group/payback" do |form| %>
+      <datalist id="payback_people"><% @people.each do |tag| %><option value="<%= tag.name.delete_prefix(Debt::PREFIX) %>"></option><% end %></datalist>
+
+      <div class="form-field">
+        <div class="form-field__body">
+          <%= label_tag "payback_choice", t(".what"), class: "form-field__label" %>
+          <%= select_tag "payback[choice]",
+                grouped_options_for_select(
+                  { t(".purchase") => @purchases.map { |purchase| [ payback_entry_label(purchase), "purchase:#{purchase.id}" ] },
+                    t(".debt") => [ [ t(".debt_option"), "debt" ] ] },
+                  @selected ? "purchase:#{@selected.id}" : ("debt" if @person)
+                ),
+                include_blank: t(".own"), id: "payback_choice", class: "form-field__input" %>
+        </div>
+      </div>
+
+      <div class="hidden group-has-[option[value=debt]:checked]/payback:block space-y-2">
+        <%= render "paybacks/person", people: @people, field: "payback[person]", id: "payback_person", value: @person&.name&.delete_prefix(Debt::PREFIX) %>
+        <p class="text-xs text-secondary"><%= t(".debt_hint") %></p>
+      </div>
+
+      <%= form.submit t("paybacks.save") %>
+
+      <% if params[:wide].blank? %>
+        <p class="text-center">
+          <%= link_to t(".wide"), edit_transaction_payback_path(@entry, wide: 1), data: { turbo_frame: "modal" }, class: "text-sm underline text-secondary" %>
+        </p>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

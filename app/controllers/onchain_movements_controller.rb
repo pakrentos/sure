@@ -56,13 +56,16 @@ class OnchainMovementsController < ApplicationController
       @payments ||= OnchainMovement::Payments.new(accounts.writable_by(Current.user))
     end
 
-    # "own", "exchange", "flow", "flow:<category id>", "paid:<entry id>" or "cash".
+    # "own", "exchange", "flow", "flow:<category id>", "paid:<entry id>", "cash" or
+    # "debt:<tag id>".
     def choose(movement, choice)
       treatment, id = choice[:choice].to_s.split(":", 2)
       return pay(movement, choice, payments.find(id)) if treatment == "paid"
       return pay(movement, choice, record_cash(movement, choice)) if treatment == "cash"
 
-      movement.choose!(treatment: treatment, category_id: id, always: choice[:always] == "1")
+      tag = Debt.tags(Current.family).find(id) if treatment == "debt"
+
+      movement.choose!(treatment: treatment, category_id: (id if treatment == "flow"), tag: tag, always: choice[:always] == "1")
       movement.entry.account.sync_later
     end
 

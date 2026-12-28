@@ -16,8 +16,8 @@
 # "always" is the rule for that address; there is no separate list of rules.
 class OnchainMovement
   NAMESPACE = "onchain"
-  TREATMENTS = %w[flow own exchange paid].freeze
-  CHOICE_KEYS = %w[treatment category_id payment_id by always].freeze
+  TREATMENTS = %w[flow own exchange paid debt].freeze
+  CHOICE_KEYS = %w[treatment category_id tag_id payment_id by always].freeze
 
   # Payers change addresses, so a repeating payment is recognised by rhythm.
   REPEAT_DAYS = (20..45)
@@ -79,6 +79,12 @@ class OnchainMovement
   def incoming? = trade.qty.positive?
   def flow? = treatment == "flow"
   def paid? = treatment == "paid"
+  def debt? = treatment == "debt"
+
+  # Who lent the coins, or was lent them.
+  def person
+    @person ||= Debt.tags(family).find_by(id: data["tag_id"]) if data["tag_id"].present?
+  end
 
   # "100 USDT"
   def coins
@@ -116,9 +122,9 @@ class OnchainMovement
   end
 
   # What the trade's amount is with the movement settled as it is: the coins'
-  # value for a flow, nothing for a transfer or a swap.
+  # value for a flow or a debt, nothing for a transfer or a swap.
   def trade_amount
-    flow? ? value.amount * (incoming? ? 1 : -1) : 0.to_d
+    flow? || debt? ? value.amount * (incoming? ? 1 : -1) : 0.to_d
   end
 
   # Records what the chain reports and settles the movement by the first of:
@@ -131,9 +137,10 @@ class OnchainMovement
 
   # The user's choice. A blank treatment takes it back. Each payment is for its
   # own coins, so "paid" is never a rule for the address.
-  def choose!(treatment:, category_id: nil, payment: nil, always: false)
+  def choose!(treatment:, category_id: nil, payment: nil, tag: nil, always: false)
     raise ArgumentError, "Unknown treatment: #{treatment}" if treatment.present? && TREATMENTS.exclude?(treatment)
     raise ArgumentError, "No payment" if treatment == "paid" && payment.nil?
+    raise ArgumentError, "No person" if treatment == "debt" && tag.nil?
 
     category_id = family.categories.find(category_id).id if treatment == "flow" && category_id.present?
     facts = data.except(*CHOICE_KEYS)
@@ -145,6 +152,7 @@ class OnchainMovement
         write!(facts.merge({
           "treatment" => treatment, "category_id" => (category_id if treatment == "flow"), "by" => "user",
           "payment_id" => (payment.id if treatment == "paid"),
+          "tag_id" => (tag.id if treatment == "debt"),
           "always" => (true if always && counterparty.present? && treatment != "paid")
         }.compact_blank))
         settle_others! if always?
@@ -186,7 +194,7 @@ class OnchainMovement
         .where(incoming? ? "trades.qty > 0" : "trades.qty < 0")
         .order(updated_at: :desc).first
 
-      rule && rule.extra[NAMESPACE].slice("treatment", "category_id").merge("by" => "rule")
+      rule && rule.extra[NAMESPACE].slice("treatment", "category_id", "tag_id").merge("by" => "rule")
     end
 
     def certain_for(settled)
@@ -222,12 +230,12 @@ class OnchainMovement
     def write!(settled)
       recategorized = settled["category_id"] != data["category_id"]
       released = payment if settled["payment_id"] != data["payment_id"]
-      @category = @payment = nil
+      @category = @payment = @person = nil
 
       Entry.transaction do
         trade.update!(extra: trade.extra.to_h.merge(NAMESPACE => settled))
         entry.update!(amount: trade_amount)
-        flow? && !entry.amount.zero? ? write_flow!(recategorized) : flow_scope.destroy_all
+        (flow? || debt?) && !entry.amount.zero? ? write_flow!(recategorized) : flow_scope.destroy_all
         Payments.release!(released, self) if released
         Payments.attach!(payment, self) if payment && Payments.notes(payment)[entry.id] != coins
       end
@@ -238,7 +246,8 @@ class OnchainMovement
     def write_flow!(recategorized)
       flow = flow_scope.first || flow_scope.build(entryable: Transaction.new)
       flow.entryable.category_id = settled_category_id if flow.new_record? || recategorized
-      flow.assign_attributes(date: entry.date, amount: -entry.amount, currency: entry.currency, name: flow_name)
+      flow.assign_attributes(date: entry.date, amount: -entry.amount, currency: entry.currency, name: flow_name, excluded: debt?)
+      flow.entryable.tag_ids = flow.entryable.tag_ids - Debt.tags(family).pluck(:id) + [ person&.id ].compact
       flow.entryable.save! if flow.persisted?
       flow.save!
     end

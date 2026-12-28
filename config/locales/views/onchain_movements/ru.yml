@@ -48,6 +48,8 @@ ru:
     options:
       cash_in: Получил наличными…
       cash_out: Заплатил наличными…
+      debt_in: "Долг: занял или мне вернули"
+      debt_out: "Долг: дал в долг или вернул"
       exchange: Обмен, мост или вложение
       expense: Расход
       income: Доход
@@ -57,6 +59,8 @@ ru:
       paid_out: Купил монеты за деньги
       uncategorized: Без категории
     treatments:
+      debt: Долг
+      debt_with: "Долг: %{name}"
       exchange: Обмен
       flow: Без категории
       own: Перевод себе

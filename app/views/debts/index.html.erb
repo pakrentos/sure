@@ -1,0 +1,64 @@
+<div class="space-y-4 pb-12">
+  <header>
+    <h1 class="text-xl font-medium text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary"><%= t(".hint") %></p>
+  </header>
+
+  <% if @loans.any? %>
+    <div class="bg-container shadow-border-xs rounded-xl divide-y divide-subdued">
+      <% @loans.each do |account| %>
+        <%= link_to account_path(account), class: "flex items-center justify-between gap-3 p-4 text-sm" do %>
+          <span class="font-medium text-primary"><%= account.name %></span>
+          <span class="font-medium text-primary privacy-sensitive">−<%= format_money(account.balance_money) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="bg-container shadow-border-xs rounded-xl divide-y divide-subdued">
+    <% @debts.each do |debt| %>
+      <details class="group/debt p-4 text-sm">
+        <summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none">
+          <span class="flex items-center gap-2 font-medium text-primary">
+            <%= icon "chevron-right", size: "sm", class: "group-open/debt:rotate-90 transition-transform" %><%= debt.name %>
+          </span>
+          <% if debt.settled? %>
+            <span class="text-secondary"><%= t(".settled") %></span>
+          <% else %>
+            <% total = debt.total %>
+            <span class="text-right">
+              <span class="block font-medium privacy-sensitive <%= total&.negative? ? "text-primary" : "text-green-600" %>">
+                <%= total ? t(total.negative? ? ".i_owe" : ".owes_me", amount: format_money(total.abs)) : debt_amounts(debt) %>
+              </span>
+              <% if total && debt.balances.size > 1 %><span class="block text-xs text-secondary privacy-sensitive"><%= debt_amounts(debt) %></span><% end %>
+            </span>
+          <% end %>
+        </summary>
+
+        <div class="mt-3 space-y-3">
+          <ul class="divide-y divide-subdued">
+            <% debt.entries.includes(:account, :entryable).each do |entry| %>
+              <li class="flex items-center justify-between gap-3 py-2 <%= "opacity-50" if entry.entryable.extra.dig(Debt::KEY, "closed") %>">
+                <span class="min-w-0">
+                  <%= link_to entry.name, entry_path(entry), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "text-primary hover:underline" %>
+                  <span class="block text-xs text-secondary"><%= [ I18n.l(entry.date, format: :long), entry.account.name, entry.notes.presence&.truncate(80) ].compact.join(" · ") %></span>
+                </span>
+                <span class="shrink-0 privacy-sensitive"><%= entry.amount.positive? ? "+" : "−" %><%= format_money(entry.amount_money.abs) %></span>
+              </li>
+            <% end %>
+          </ul>
+          <% if debt.settled? %>
+            <%= render DS::Button.new(text: t(".reopen"), variant: "ghost", size: :sm, href: reopen_debt_path(debt.tag), method: :patch) if debt.entries.exists? %>
+          <% else %>
+            <%= render DS::Button.new(text: t(".settle"), icon: "check", variant: "outline", size: :sm, href: settle_debt_path(debt.tag), method: :patch) %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+
+    <%= form_with url: debts_path, class: "flex items-center gap-2 p-4" do |form| %>
+      <%= form.text_field :name, placeholder: t(".new_person"), aria: { label: t(".new_person") }, autocomplete: "off", class: "flex-1 text-sm border border-primary rounded-lg px-3 py-2 bg-container text-primary" %>
+      <%= render DS::Button.new(text: t(".add"), variant: "secondary", type: "submit") %>
+    <% end %>
+  </div>
+</div>

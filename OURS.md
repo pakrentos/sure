@@ -18,6 +18,12 @@ image of the same release can run on the same data.
 - **Binance P2P** (`BinanceAccount::P2pMatcher`): the fiat side is never spending and is linked to the bank payment, small change allowed.
   Deposits and withdrawals are read so that a wallet's transfer to Binance is known to be one's own.
 
+- **Refunds and shared purchases** (`Payback`): a purchase is split into one's own part and what came back or is owed, which is excluded
+  from reports, as is the money that came back. Kept in `extra`, rebuilt on every change. Set in a transaction's dialog, or by dragging
+  the money onto the purchase in the list (`payback_drag_controller.js`).
+- **Debts with people** (`Debt`, `/debts`): a person is a tag "Долг: name", their debt is the excluded transactions under it. Crypto
+  transfers can be a debt too.
+
 ## Building
 
 `Dockerfile.ours` puts this branch on top of the upstream image, so it builds in minutes on the server itself:

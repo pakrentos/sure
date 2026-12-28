@@ -44,6 +44,8 @@ en:
     options:
       cash_in: I was paid in cash…
       cash_out: I paid in cash…
+      debt_in: "Debt: borrowed, or paid back to me"
+      debt_out: "Debt: lent, or paid back"
       exchange: Swap, bridge or DeFi deposit
       expense: Spending
       income: Income
@@ -53,6 +55,8 @@ en:
       paid_out: I bought the coins
       uncategorized: Without a category
     treatments:
+      debt: Debt
+      debt_with: "Debt: %{name}"
       exchange: Swap
       flow: Without a category
       own: Own transfer

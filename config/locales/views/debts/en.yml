@@ -1,0 +1,17 @@
+---
+en:
+  debts:
+    create:
+      no_name: Enter a name.
+    index:
+      add: Add
+      hint: Who owes you, and whom you owe.
+      i_owe: "I owe %{amount}"
+      new_person: New person
+      owes_me: "Owes me %{amount}"
+      reopen: Open again
+      settle: We are even
+      settled: Even
+      title: Debts
+    settle:
+      success: "Even with %{name}."

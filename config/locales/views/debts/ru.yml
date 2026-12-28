@@ -1,0 +1,17 @@
+---
+ru:
+  debts:
+    create:
+      no_name: Впиши имя.
+    index:
+      add: Добавить
+      hint: Кто должен тебе и кому должен ты.
+      i_owe: "Я должен %{amount}"
+      new_person: Новый человек
+      owes_me: "Мне должны %{amount}"
+      reopen: Открыть снова
+      settle: Мы в расчёте
+      settled: В расчёте
+      title: Долги
+    settle:
+      success: "В расчёте: %{name}."

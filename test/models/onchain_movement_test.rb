@@ -211,6 +211,21 @@ class OnchainMovementTest < ActiveSupport::TestCase
     assert_nil movement(second.reload).treatment
   end
 
+  test "coins borrowed and given back are a person's debt" do
+    friend = Debt.person!(@family, "Alex")
+    before = income
+    movement(receive("a", 915)).choose!(treatment: "debt", tag: friend)
+    back = receive("b", -325)
+    movement(back).choose!(treatment: "debt", tag: friend)
+
+    assert_equal before, income
+    assert_equal({ "USD" => -1180 }, Debt.new(friend, @family.accounts).balances)
+
+    process
+    movement(back.reload).choose!(treatment: "")
+    assert_equal({ "USD" => -1830 }, Debt.new(friend, @family.accounts).balances)
+  end
+
   private
     def bank_account = @family.accounts.create!(name: "Bank", balance: 0, currency: "USD", accountable: Depository.new(subtype: "checking"))
 

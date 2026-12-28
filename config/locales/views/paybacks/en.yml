@@ -1,0 +1,42 @@
+---
+en:
+  paybacks:
+    income:
+      debt: Debt
+      debt_hint: They paid you back, or you borrowed it. It will not count as income.
+      debt_option: Borrowed, or a debt paid back to me…
+      own: My income
+      purchase: A refund, or someone's part of a purchase
+      title: What is this money?
+      what: What is it?
+      wide: Not here? Show all purchases of the last three months
+    notes:
+      for: "for %{name}"
+      own: "my part of %{amount}"
+      returned: "came back, out of %{amount}"
+      share: "their part of %{amount}"
+    offer:
+      description_in: Then it is not income
+      description_out: Then only your part counts as spending
+      open: Choose
+      title_in: Refund or debt?
+      title_out: Shared, refunded or a debt?
+    person:
+      label: Who
+      placeholder: Name
+    save: Save
+    spending:
+      amount: Their part
+      came_back: Money that came back for it
+      debt: "All of it is a debt: lent, or paid back"
+      debt_hint: You lent it, or paid back what you owed. It will not count as spending.
+      equally: equally
+      own: All mine
+      share: "Shared: others owe me their part"
+      share_hint: Leave the amounts empty to split equally, you included.
+      split_by_hand: This purchase is split by hand. Undo the split to use this.
+      title: Whose spending is it?
+      what: What is it?
+    update:
+      failed: Not saved. Check the names and that the amounts fit the purchase.
+      success: Saved.

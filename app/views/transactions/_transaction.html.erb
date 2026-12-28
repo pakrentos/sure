@@ -16,6 +16,7 @@
 <%= turbo_frame_tag dom_id(entry) do %>
   <%= turbo_frame_tag dom_id(transaction) do %>
     <div class="group group/transaction flex lg:grid lg:grid-cols-12 items-center text-primary text-sm font-medium p-3 lg:p-4 [html[data-layout-animating]_&:not(:has([aria-expanded=true])):not(:has([role=tooltip]:not(.hidden)))]:[content-visibility:auto] [contain-intrinsic-size:auto_--spacing(18)] <%= "pl-8 lg:pl-12" if in_split_group %>"
+         <%= tag.attributes(draggable: "true", data: { payback_id: entry.parent_entry_id || entry.id, payback_kind: entry.amount.negative? ? "in" : "out" }) unless transaction.transfer? %>
          data-controller="clickable-row"
          data-action="click->clickable-row#open">
 
@@ -192,6 +193,9 @@
                           data: { turbo_frame: "_top" },
                           class: "hover:underline" %>
                     </span>
+                    <% if (note = payback_note(entry)) %>
+                      <span class="text-secondary">• <%= note %></span>
+                    <% end %>
                     <div class="flex min-w-0 items-center gap-1">
                       <%= render "categories/category_name_mobile", transaction: transaction %>
                         <% if transaction.merchant&.present? %>

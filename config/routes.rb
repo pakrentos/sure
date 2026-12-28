@@ -152,6 +152,11 @@ Rails.application.routes.draw do
     patch :update_all, on: :collection
   end
 
+  resources :debts, only: %i[index create] do
+    patch :settle, on: :member
+    patch :reopen, on: :member
+  end
+
   resources :onchain_wallet_items, only: [ :update, :destroy ] do
     collection do
       get :new_wallet
@@ -627,6 +632,7 @@ Rails.application.routes.draw do
 
   resources :transactions, only: %i[index new create show update destroy] do
     resource :split, only: %i[new create edit update destroy]
+    resource :payback, only: %i[edit update]
     resource :transfer_match, only: %i[new create destroy]
     resource :pending_duplicate_merges, only: %i[new create]
     resource :category, only: :update, controller: :transaction_categories

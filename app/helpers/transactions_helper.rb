@@ -116,6 +116,8 @@ module TransactionsHelper
     app/views/investment_activity/_*.html.erb
     app/helpers/transactions_helper.rb
     app/helpers/categories_helper.rb
+    app/helpers/onchain_movements_helper.rb
+    app/helpers/paybacks_helper.rb
     app/components/DS/*.{rb,html.erb}
     config/locales/**/*.yml
   ].freeze
