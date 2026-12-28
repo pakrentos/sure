@@ -137,7 +137,78 @@ class OnchainMovementTest < ActiveSupport::TestCase
     assert_equal 0, entry.reload.amount
   end
 
+  test "coins given to a person who sent money are neither spending nor income" do
+    bank = bank_account
+    coins, gas = receive("a", -50), receive("b", -5)
+    money = bank_entry(bank, -112, name: "Mikhail O.")
+    before = income
+    payments = OnchainMovement::Payments.new(@family.accounts)
+
+    assert_equal money, payments.likely_for(movement(coins))
+    assert payments.for_all?(movement(coins), money)
+    assert_equal [ gas.id ], movement(coins).companions.map { |other| other.entry.id }
+
+    [ coins, gas ].each { |entry| movement(entry).choose!(treatment: "paid", payment: money) }
+
+    assert_equal 112, before - income
+    assert_equal [ 0, 0 ], [ coins, gas ].map { |entry| entry.reload.amount }
+    assert_equal "funds_movement", money.entryable.reload.kind
+    assert_equal({ coins.id => "50 FAKE", gas.id => "5 FAKE" }, OnchainMovement::Payments.notes(money.reload))
+    assert_empty OnchainMovement.unsorted(@family.accounts)
+
+    process
+    assert_equal money, movement(coins.reload).payment
+
+    movement(coins).choose!(treatment: "")
+    assert_equal "funds_movement", money.entryable.reload.kind
+    movement(gas.reload).choose!(treatment: "own")
+    assert_equal [ "standard", {} ], [ money.entryable.reload.kind, money.entryable.extra ]
+    assert_equal before, income
+  end
+
+  test "only money of a similar size, the other way and not taken is offered" do
+    bank = bank_account
+    coins = receive("a", -50)
+    late = bank_entry(bank, -101, days: 1)
+    bank_entry(bank, -300)
+    bank_entry(bank, 100)
+    bank_entry(bank, -100).entryable.update!(kind: "funds_movement")
+    payments = OnchainMovement::Payments.new(@family.accounts)
+
+    assert_equal [ late ], payments.for(movement(coins))
+    assert_nil payments.likely_for(movement(coins))
+    assert_equal 2, payments.for(movement(coins), wide: true).size
+  end
+
+  test "cash is written down with the choice and goes with it" do
+    cash = @family.accounts.create!(name: "Cash", balance: 0, currency: "USD", accountable: Depository.new(subtype: "cash"))
+    coins = receive("a", -50)
+    assert_equal [ cash ], OnchainMovement::Payments.new(@family.accounts).cash_accounts.to_a
+
+    money = OnchainMovement::Payments.record_cash!(movement(coins), account: cash, amount: 95.to_d)
+    movement(coins).choose!(treatment: "paid", payment: money)
+
+    assert_equal [ -95, coins.date, "funds_movement" ], [ cash.entries.sole.amount, cash.entries.sole.date, cash.entries.sole.entryable.kind ]
+
+    movement(coins.reload).choose!(treatment: "")
+    assert_empty cash.entries.reload
+  end
+
+  test "a payment is never a rule for the address" do
+    first, second = receive("a", -50), receive("b", -50, days: 40)
+    movement(first).choose!(treatment: "paid", payment: bank_entry(bank_account, -100), always: true)
+
+    assert_not movement(first).always?
+    assert_nil movement(second.reload).treatment
+  end
+
   private
+    def bank_account = @family.accounts.create!(name: "Bank", balance: 0, currency: "USD", accountable: Depository.new(subtype: "checking"))
+
+    def bank_entry(account, amount, days: 10, name: "Person")
+      account.entries.create!(date: days.days.ago.to_date, name: name, amount: amount, currency: "USD", entryable: Transaction.new)
+    end
+
     def movement(entry) = OnchainMovement.new(entry)
 
     def receive(id, amount, days: 10, from: PAYER, contract: false, name: nil)

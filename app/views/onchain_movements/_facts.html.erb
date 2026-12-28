@@ -10,6 +10,14 @@
     <dt class="text-secondary"><%= t("onchain_movements.facts.value") %></dt>
     <dd class="text-primary privacy-sensitive"><%= format_money(movement.value) %></dd>
   </div>
+  <% if movement.payment %>
+    <div class="flex items-start justify-between gap-4">
+      <dt class="text-secondary shrink-0"><%= t("onchain_movements.facts.paid") %></dt>
+      <dd class="text-primary text-right min-w-0 privacy-sensitive">
+        <%= onchain_payment_label(movement.payment) %><p class="text-xs text-secondary"><%= movement.payment.account.name %></p>
+      </dd>
+    </div>
+  <% end %>
   <% if movement.counterparty.present? %>
     <div class="flex items-start justify-between gap-4">
       <dt class="text-secondary shrink-0"><%= t("onchain_movements.facts.#{movement.incoming? ? "from" : "to"}") %></dt>

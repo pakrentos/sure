@@ -3,6 +3,7 @@ ru:
   onchain_movements:
     badge:
       tooltip: Что это был за перевод?
+    cash_entry: "Обмен: %{coins}"
     edit:
       all_unsorted:
         few: "Все неразобранные: %{count}"
@@ -11,12 +12,20 @@ ru:
         other: "Все неразобранные: %{count}"
       always_from: Так же со всем, что придёт с этого адреса
       always_to: Так же со всем, что уйдёт на этот адрес
+      cash_account: Счёт
+      cash_amount: Сумма
+      likely_payment: "Похоже, это обмен: %{payment}."
       save: Сохранить
       suggestion: "Похоже на прошлый раз («%{category}»): сумма близкая, прошёл примерно месяц."
+      together_from: "Вместе с %{coins}: пришло с того же адреса"
+      together_to: "Вместе с %{coins}: ушло на тот же адрес"
       what_label: Что это?
+      wide_in: Нет нужного поступления? Показать все за месяц
+      wide_out: Нет нужного платежа? Показать все за месяц
     facts:
       from: От кого
       open_explorer: Открыть в обозревателе
+      paid: Обмен на деньги
       to: Кому
       transaction: Транзакция
       value: Стоимость в тот день
@@ -25,6 +34,7 @@ ru:
       always: Всегда для этого адреса
       empty: Всё разобрано.
       looks_like: "похоже: %{category}"
+      looks_paid: "похоже, обмен: %{payment}"
       save: Сохранить
       show_all: Показать все
       show_unsorted: Только неразобранные
@@ -36,18 +46,25 @@ ru:
         other: "Не разобрано: %{count}"
         zero: Всё разобрано
     options:
+      cash_in: Получил наличными…
+      cash_out: Заплатил наличными…
       exchange: Обмен, мост или вложение
       expense: Расход
       income: Доход
       neutral: Не доход и не расход
       own: Между моими счетами
+      paid_in: Отдал монеты, а мне прислали деньги
+      paid_out: Купил монеты за деньги
       uncategorized: Без категории
     treatments:
       exchange: Обмен
       flow: Без категории
       own: Перевод себе
+      paid: Обмен на деньги
+      paid_for: "Обмен: %{amount}"
       unsorted: Что это?
     update:
+      no_amount: Укажи сумму наличными.
       success: Сохранено.
     update_all:
       success:

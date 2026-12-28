@@ -3,18 +3,27 @@ en:
   onchain_movements:
     badge:
       tooltip: What was this transfer for?
+    cash_entry: "Exchange: %{coins}"
     edit:
       all_unsorted:
         one: 1 unsorted transfer
         other: "All %{count} unsorted"
       always_from: Do the same with everything from this address
       always_to: Do the same with everything sent to this address
+      cash_account: Account
+      cash_amount: Amount
+      likely_payment: "This looks like an exchange: %{payment}."
       save: Save
       suggestion: "This looks like the previous “%{category}”: a similar amount about a month apart."
+      together_from: "Together with %{coins} from the same address"
+      together_to: "Together with %{coins} to the same address"
       what_label: What was it?
+      wide_in: Not here? Show all money received that month
+      wide_out: Not here? Show all payments of that month
     facts:
       from: From
       open_explorer: Open in the explorer
+      paid: Exchanged for
       to: To
       transaction: Transaction
       value: Value that day
@@ -23,6 +32,7 @@ en:
       always: Always, for this address
       empty: Everything is sorted.
       looks_like: "looks like %{category}"
+      looks_paid: "looks like an exchange: %{payment}"
       save: Save
       show_all: Show all
       show_unsorted: Show unsorted
@@ -32,18 +42,25 @@ en:
         other: "%{count} unsorted"
         zero: Everything is sorted
     options:
+      cash_in: I was paid in cash…
+      cash_out: I paid in cash…
       exchange: Swap, bridge or DeFi deposit
       expense: Spending
       income: Income
       neutral: Neither income nor spending
       own: Between my own accounts
+      paid_in: I gave coins and was sent money
+      paid_out: I bought the coins
       uncategorized: Without a category
     treatments:
       exchange: Swap
       flow: Without a category
       own: Own transfer
+      paid: Exchanged for money
+      paid_for: "Exchange: %{amount}"
       unsorted: What was it?
     update:
+      no_amount: Enter the amount of cash.
       success: Saved.
     update_all:
       success:

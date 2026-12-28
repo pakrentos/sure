@@ -8,15 +8,16 @@
 # movement can be settled as a "flow": the trade then carries the coins' value
 # on the day, and a transaction of the opposite amount beside it carries the
 # category. Cash stays at zero, and reports and budgets read the transaction
-# like any other.
+# like any other. Coins handed to a person who pays for them in money are "paid":
+# still nothing for the trade, and the payment stops being income (see Payments).
 #
 # Everything is kept in the trade's `extra`, under NAMESPACE: who was on the
 # other side, as the chain reports it, and what was chosen. A choice made with
 # "always" is the rule for that address; there is no separate list of rules.
 class OnchainMovement
   NAMESPACE = "onchain"
-  TREATMENTS = %w[flow own exchange].freeze
-  CHOICE_KEYS = %w[treatment category_id by always].freeze
+  TREATMENTS = %w[flow own exchange paid].freeze
+  CHOICE_KEYS = %w[treatment category_id payment_id by always].freeze
 
   # Payers change addresses, so a repeating payment is recognised by rhythm.
   REPEAT_DAYS = (20..45)
@@ -77,6 +78,32 @@ class OnchainMovement
   def always? = data["always"] == true
   def incoming? = trade.qty.positive?
   def flow? = treatment == "flow"
+  def paid? = treatment == "paid"
+
+  # "100 USDT"
+  def coins
+    "#{trade.qty.abs.round(8).to_s("F").delete_suffix(".0")} #{trade.security.ticker.delete_prefix(Onchain::SecurityResolver::TICKER_PREFIX)}"
+  end
+
+  # The bank or cash entry the coins were exchanged for.
+  def payment
+    return nil if data["payment_id"].blank?
+
+    @payment ||= Entry.where(account_id: family.accounts.select(:id)).find_by(id: data["payment_id"])
+  end
+
+  # What went to the same address, or came from it, at about the same time and
+  # is not explained yet, or is by the same payment.
+  def companions
+    return [] if counterparty.blank?
+
+    @companions ||= self.class.entries(family.accounts)
+      .where.not(id: entry.id).where(date: entry.date - 1..entry.date + 1)
+      .where(incoming? ? "trades.qty > 0" : "trades.qty < 0")
+      .where("trades.extra #>> '{#{NAMESPACE},counterparty}' = ?", counterparty)
+      .includes(:account, entryable: :security).map { |other| self.class.new(other) }
+      .select { |other| other.treatment.nil? || (payment && other.data["payment_id"] == payment.id) }
+  end
 
   def category
     return nil if data["category_id"].blank?
@@ -102,9 +129,11 @@ class OnchainMovement
     write!(settled)
   end
 
-  # The user's choice. A blank treatment takes it back.
-  def choose!(treatment:, category_id: nil, always: false)
+  # The user's choice. A blank treatment takes it back. Each payment is for its
+  # own coins, so "paid" is never a rule for the address.
+  def choose!(treatment:, category_id: nil, payment: nil, always: false)
     raise ArgumentError, "Unknown treatment: #{treatment}" if treatment.present? && TREATMENTS.exclude?(treatment)
+    raise ArgumentError, "No payment" if treatment == "paid" && payment.nil?
 
     category_id = family.categories.find(category_id).id if treatment == "flow" && category_id.present?
     facts = data.except(*CHOICE_KEYS)
@@ -115,7 +144,8 @@ class OnchainMovement
       else
         write!(facts.merge({
           "treatment" => treatment, "category_id" => (category_id if treatment == "flow"), "by" => "user",
-          "always" => (true if always && counterparty.present?)
+          "payment_id" => (payment.id if treatment == "paid"),
+          "always" => (true if always && counterparty.present? && treatment != "paid")
         }.compact_blank))
         settle_others! if always?
       end
@@ -191,12 +221,15 @@ class OnchainMovement
 
     def write!(settled)
       recategorized = settled["category_id"] != data["category_id"]
-      @category = nil
+      released = payment if settled["payment_id"] != data["payment_id"]
+      @category = @payment = nil
 
       Entry.transaction do
         trade.update!(extra: trade.extra.to_h.merge(NAMESPACE => settled))
         entry.update!(amount: trade_amount)
         flow? && !entry.amount.zero? ? write_flow!(recategorized) : flow_scope.destroy_all
+        Payments.release!(released, self) if released
+        Payments.attach!(payment, self) if payment && Payments.notes(payment)[entry.id] != coins
       end
     end
 
@@ -217,7 +250,6 @@ class OnchainMovement
     end
 
     def flow_name
-      coins = "#{trade.qty.abs.round(8).to_s("F").delete_suffix(".0")} #{trade.security.ticker.delete_prefix(Onchain::SecurityResolver::TICKER_PREFIX)}"
       other = counterparty_name.presence || self.class.short(counterparty)
 
       [ coins, other ].compact_blank.join(incoming? ? " ← " : " → ")

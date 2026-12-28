@@ -61,6 +61,46 @@ class OnchainMovementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "links coins and what went with them to the money a person sent" do
+    coins, gas = movement("sent", -50), movement("gas", -5)
+    bank = @family.accounts.create!(name: "Bank", balance: 0, currency: "USD", accountable: Depository.new, owner: @user)
+    money = bank.entries.create!(date: 3.days.ago.to_date, name: "Mikhail O.", amount: -112, currency: "USD", entryable: Transaction.new)
+
+    get edit_onchain_movement_path(coins)
+    assert_select "option[value='paid:#{money.id}'][selected]"
+    assert_select "input[name='movement[together]'][checked]"
+
+    patch onchain_movement_path(coins), params: { movement: { choice: "paid:#{money.id}", together: "1", always: "1" } }
+
+    assert_equal [ money, money ], [ coins, gas ].map { |entry| OnchainMovement.new(entry.reload).payment }
+    get edit_onchain_movement_path(coins, wide: 1)
+    assert_response :success
+    get transactions_path
+    assert_select "a[href='#{edit_onchain_movement_path(coins)}']", text: "50 FAKE + 5 FAKE"
+  end
+
+  test "writes down cash, and asks for the amount when it is missing" do
+    coins = movement("sent", -50)
+    cash = @family.accounts.create!(name: "Cash", balance: 0, currency: "USD", accountable: Depository.new(subtype: "cash"), owner: @user)
+
+    patch onchain_movement_path(coins), params: { movement: { choice: "cash", cash_account_id: cash.id, cash_amount: "" } }
+    assert flash[:alert].present?
+    assert_empty cash.entries
+
+    patch onchain_movement_path(coins), params: { movement: { choice: "cash", cash_account_id: cash.id, cash_amount: "86 000,50" } }
+    assert_equal(-86_000.5, cash.entries.sole.amount)
+    assert_equal cash.entries.sole, OnchainMovement.new(coins.reload).payment
+  end
+
+  test "does not take a payment from another family" do
+    foreign = families(:empty).accounts.create!(name: "Bank", balance: 0, currency: "USD", accountable: Depository.new)
+    money = foreign.entries.create!(date: 3.days.ago.to_date, name: "X", amount: -100, currency: "USD", entryable: Transaction.new)
+
+    patch onchain_movement_path(movement("sent", -50)), params: { movement: { choice: "paid:#{money.id}" } }
+    assert_response :not_found
+    assert_equal "standard", money.entryable.reload.kind
+  end
+
   private
     def movement(id, quantity, treatment: nil)
       @account.entries.create!(

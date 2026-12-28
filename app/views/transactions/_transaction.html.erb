@@ -172,7 +172,7 @@
                           <%= entry.account.name %>
                         <% end %>
                       <% else %>
-                        <%= entry.account.name %>
+                        <%= entry.account.name %><%= onchain_payment_note(transaction) %>
                       <% end %>
                     </span>
                   <% else %>

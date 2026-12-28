@@ -20,6 +20,7 @@
       <div class="bg-container shadow-border-xs rounded-xl divide-y divide-subdued">
         <% @movements.each do |movement| %>
           <% suggested = movement.suggested_category %>
+          <% likely = @payments.likely_for(movement) unless suggested %>
           <% field = "movements[#{movement.entry.id}]" %>
           <div class="grid grid-cols-12 gap-3 items-center p-4 text-sm">
             <div class="col-span-12 lg:col-span-5 min-w-0">
@@ -41,7 +42,7 @@
 
             <div class="col-span-12 lg:col-span-5 space-y-1.5">
               <%= select_tag "#{field}[choice]",
-                    onchain_movement_options(movement, selected: onchain_movement_choice(movement) || (suggested && "flow:#{suggested.id}")),
+                    onchain_movement_options(movement, selected: onchain_movement_choice(movement) || (suggested && "flow:#{suggested.id}"), payments: @payments.for(movement)),
                     include_blank: t("onchain_movements.treatments.unsorted"),
                     aria: { label: t("onchain_movements.edit.what_label") },
                     class: "w-full text-sm border border-primary rounded-lg px-2 py-1.5 bg-container text-primary" %>
@@ -54,6 +55,8 @@
                 <% end %>
                 <% if suggested %>
                   <span class="text-warning"><%= t(".looks_like", category: suggested.name) %></span>
+                <% elsif likely %>
+                  <%= link_to t(".looks_paid", payment: onchain_payment_label(likely)), edit_onchain_movement_path(movement.entry), data: { turbo_frame: "modal", turbo_prefetch: false }, class: "text-warning underline" %>
                 <% end %>
               </div>
             </div>

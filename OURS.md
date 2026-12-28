@@ -13,6 +13,8 @@ image of the same release can run on the same data.
 
 - **What crypto transfers were for** (`OnchainMovement`, `/onchain_movements`): a wallet's transfer can be income or spending with a
   category, one's own money moving, or a swap, by hand, by address, or recognised. The choice lives in the trade's `extra`.
+  Coins given to a person for money (`OnchainMovement::Payments`) are linked to the bank payment, which stops being income, or to cash
+  written down with the choice. A payment close in amount and date is pointed at, never linked by itself.
 - **Binance P2P** (`BinanceAccount::P2pMatcher`): the fiat side is never spending and is linked to the bank payment, small change allowed.
   Deposits and withdrawals are read so that a wallet's transfer to Binance is known to be one's own.
 

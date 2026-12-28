@@ -11,11 +11,13 @@ class OnchainMovementsController < ApplicationController
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t(".title"), nil ] ]
     @all = params[:all].present?
     scope = @all ? OnchainMovement.entries(accounts) : unsorted
+    @payments = payments
     @movements = scope.includes(:account, entryable: :security).limit(PAGE_LIMIT).map { |entry| OnchainMovement.new(entry) }
     @unsorted_count = unsorted.count
   end
 
   def edit
+    @payments = payments
     @unsorted_count = unsorted.count
   end
 
@@ -24,6 +26,8 @@ class OnchainMovementsController < ApplicationController
 
     choose(@movement, params.require(:movement))
     redirect_back_or_to account_path(@movement.entry.account), notice: t(".success"), status: :see_other
+  rescue ArgumentError
+    redirect_back_or_to account_path(@movement.entry.account), alert: t(".no_amount"), status: :see_other
   end
 
   def update_all
@@ -47,10 +51,35 @@ class OnchainMovementsController < ApplicationController
       OnchainMovement.unsorted(accounts, dust: OnchainMovement.dust_for(Current.family))
     end
 
-    # "own", "exchange", "flow" or "flow:<category id>".
+    # Marking a payment changes it, so only accounts the user may write to.
+    def payments
+      @payments ||= OnchainMovement::Payments.new(accounts.writable_by(Current.user))
+    end
+
+    # "own", "exchange", "flow", "flow:<category id>", "paid:<entry id>" or "cash".
     def choose(movement, choice)
-      treatment, category_id = choice[:choice].to_s.split(":", 2)
-      movement.choose!(treatment: treatment, category_id: category_id, always: choice[:always] == "1")
+      treatment, id = choice[:choice].to_s.split(":", 2)
+      return pay(movement, choice, payments.find(id)) if treatment == "paid"
+      return pay(movement, choice, record_cash(movement, choice)) if treatment == "cash"
+
+      movement.choose!(treatment: treatment, category_id: id, always: choice[:always] == "1")
       movement.entry.account.sync_later
+    end
+
+    def pay(movement, choice, payment)
+      together = choice[:together] == "1" ? movement.companions : []
+
+      [ movement, *together ].each do |paid|
+        paid.choose!(treatment: "paid", payment: payment.reload)
+        paid.entry.account.sync_later
+      end
+      payment.account.sync_later
+    end
+
+    def record_cash(movement, choice)
+      account = payments.cash_accounts.find(choice[:cash_account_id])
+      amount = choice[:cash_amount].to_s.gsub(/[[:space:]]/, "").tr(",", ".").to_d
+
+      OnchainMovement::Payments.record_cash!(movement, account: account, amount: amount)
     end
 end

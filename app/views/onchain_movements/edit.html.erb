@@ -9,25 +9,59 @@
       <% if suggested %>
         <%= render DS::Alert.new(variant: :info, message: t(".suggestion", category: suggested.name)) %>
       <% end %>
+      <% likely = @payments.likely_for(@movement) unless suggested %>
+      <% if likely %>
+        <%= render DS::Alert.new(variant: :info, message: t(".likely_payment", payment: onchain_payment_label(likely))) %>
+      <% end %>
+      <% companions = @movement.companions %>
+      <% chosen = onchain_movement_choice(@movement) || (suggested && "flow:#{suggested.id}") || (likely && "paid:#{likely.id}") %>
 
-      <%= styled_form_with url: onchain_movement_path(@movement.entry), method: :patch, data: { turbo_frame: "_top" }, class: "space-y-4" do |form| %>
+      <%= styled_form_with url: onchain_movement_path(@movement.entry), method: :patch, data: { turbo_frame: "_top" }, class: "space-y-4 group/movement" do |form| %>
         <div class="form-field">
           <div class="form-field__body">
             <%= label_tag "movement_choice", t(".what_label"), class: "form-field__label" %>
             <%= select_tag "movement[choice]",
-                  onchain_movement_options(@movement, selected: onchain_movement_choice(@movement) || (suggested && "flow:#{suggested.id}")),
+                  onchain_movement_options(@movement, selected: chosen, payments: @payments.for(@movement, wide: params[:wide].present?), cash: true),
                   include_blank: t("onchain_movements.treatments.unsorted"), id: "movement_choice", class: "form-field__input" %>
           </div>
         </div>
 
+        <div class="hidden group-has-[option[value=cash]:checked]/movement:grid grid-cols-2 gap-2">
+          <div class="form-field">
+            <div class="form-field__body">
+              <%= label_tag "movement_cash_amount", t(".cash_amount"), class: "form-field__label" %>
+              <%= text_field_tag "movement[cash_amount]", nil, id: "movement_cash_amount", inputmode: "decimal", autocomplete: "off", class: "form-field__input" %>
+            </div>
+          </div>
+          <div class="form-field">
+            <div class="form-field__body">
+              <%= label_tag "movement_cash_account_id", t(".cash_account"), class: "form-field__label" %>
+              <%= select_tag "movement[cash_account_id]", options_from_collection_for_select(@payments.cash_accounts, :id, :name), id: "movement_cash_account_id", class: "form-field__input" %>
+            </div>
+          </div>
+        </div>
+
+        <% if companions.any? %>
+          <label class="hidden group-has-[option[value=cash]:checked]/movement:flex group-has-[option[value^=paid]:checked]/movement:flex items-start gap-2.5 cursor-pointer text-sm text-primary">
+            <%= check_box_tag "movement[together]", "1", @movement.paid? || (likely.present? && @payments.for_all?(@movement, likely)), class: "checkbox checkbox--light mt-0.5" %>
+            <span><%= t(".together_#{@movement.incoming? ? "from" : "to"}", coins: companions.map(&:coins).join(" + ")) %></span>
+          </label>
+        <% end %>
+
         <% if @movement.counterparty.present? %>
-          <label class="flex items-start gap-2.5 cursor-pointer text-sm text-primary">
+          <label class="group-has-[option[value=cash]:checked]/movement:hidden group-has-[option[value^=paid]:checked]/movement:hidden flex items-start gap-2.5 cursor-pointer text-sm text-primary">
             <%= check_box_tag "movement[always]", "1", @movement.always?, class: "checkbox checkbox--light mt-0.5" %>
             <span><%= t(".always_#{@movement.incoming? ? "from" : "to"}") %></span>
           </label>
         <% end %>
 
         <%= form.submit t(".save") %>
+
+        <% if params[:wide].blank? %>
+          <p class="text-center">
+            <%= link_to t(".wide_#{@movement.incoming? ? "out" : "in"}"), edit_onchain_movement_path(@movement.entry, wide: 1), data: { turbo_frame: "modal" }, class: "text-sm underline text-secondary" %>
+          </p>
+        <% end %>
 
         <% if @unsorted_count.positive? %>
           <p class="text-center">
