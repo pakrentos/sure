@@ -170,6 +170,7 @@ class OnchainMovementTest < ActiveSupport::TestCase
     bank = bank_account
     coins = receive("a", -50)
     late = bank_entry(bank, -101, days: 1)
+    bank_entry(bank, -101, days: 25)
     bank_entry(bank, -300)
     bank_entry(bank, 100)
     bank_entry(bank, -100).entryable.update!(kind: "funds_movement")
@@ -177,7 +178,15 @@ class OnchainMovementTest < ActiveSupport::TestCase
 
     assert_equal [ late ], payments.for(movement(coins))
     assert_nil payments.likely_for(movement(coins))
-    assert_equal 2, payments.for(movement(coins), wide: true).size
+    assert_equal 3, payments.for(movement(coins), wide: true).size
+  end
+
+  test "a payment taken by one of two equal transfers is not pointed at for the other" do
+    one, two = receive("a", -50), receive("b", -50)
+    money = bank_entry(bank_account, -98)
+    movement(one).choose!(treatment: "paid", payment: money)
+
+    assert_nil OnchainMovement::Payments.new(@family.accounts).likely_for(movement(two))
   end
 
   test "cash is written down with the choice and goes with it" do

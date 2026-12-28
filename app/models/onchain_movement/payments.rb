@@ -9,12 +9,14 @@
 # USDT and some ETH and get a single transfer back.
 class OnchainMovement::Payments
   DAYS = 30
-  # What a payment may be, next to the coins' value, to be offered at all.
+  # What a payment may be, next to the coins' value and day, to be offered at all.
   OFFERED = (0.8..1.25)
+  OFFERED_DAYS = 10
   LIMIT = 8
-  # Close enough to point at: 5%, from the day before to three days after.
+  # Close enough to point at: 5%, within three days. The chain's day is UTC, so a
+  # bank's is never earlier, and a refund of the day before is left alone.
   LIKELY_DISTANCE = 0.05
-  LIKELY_DAYS = (-1..3)
+  LIKELY_DAYS = (0..3)
 
   class << self
     def attach!(payment, movement)
@@ -78,7 +80,7 @@ class OnchainMovement::Payments
     offered = if wide
       pool.sort_by(&:date).reverse
     else
-      pool.select { |payment| ratios(movement, payment).any? { |ratio| OFFERED.cover?(ratio) } }
+      pool.select { |payment| (payment.date - movement.entry.date).abs <= OFFERED_DAYS && ratios(movement, payment).any? { |ratio| OFFERED.cover?(ratio) } }
         .sort_by { |payment| distance(movement, payment) + (payment.date - movement.entry.date).abs * 0.01 }.first(LIMIT)
     end
 
@@ -89,7 +91,8 @@ class OnchainMovement::Payments
     return nil if movement.treatment.present? || movement.data["contract"]
 
     self.for(movement).find do |payment|
-      LIKELY_DAYS.cover?((payment.date - movement.entry.date).to_i) && distance(movement, payment) <= LIKELY_DISTANCE
+      LIKELY_DAYS.cover?((payment.date - movement.entry.date).to_i) && distance(movement, payment) <= LIKELY_DISTANCE &&
+        (payment.entryable.standard? || for_all?(movement, payment))
     end
   end
 
