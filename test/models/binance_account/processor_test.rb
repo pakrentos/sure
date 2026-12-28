@@ -92,6 +92,8 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     @ba.update!(raw_payload: { "assets" => [ { "symbol" => "BTC", "total" => "1.0" } ] })
 
     provider = mock
+
+    provider.stubs(get_deposits: [], get_withdrawals: [])
     @item.stubs(:binance_provider).returns(provider)
     @ba.stubs(:binance_item).returns(@item)
     provider.stubs(:get_spot_trades).returns([])
@@ -120,6 +122,8 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     @ba.update!(raw_payload: { "assets" => [ { "symbol" => "BTC", "total" => "1.0" } ] })
 
     provider = mock
+
+    provider.stubs(get_deposits: [], get_withdrawals: [])
     @item.stubs(:binance_provider).returns(provider)
     @ba.stubs(:binance_item).returns(@item)
     provider.stubs(:get_spot_trades).returns([])
@@ -155,6 +159,8 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     )
 
     provider = mock
+
+    provider.stubs(get_deposits: [], get_withdrawals: [])
     @item.stubs(:binance_provider).returns(provider)
     @ba.stubs(:binance_item).returns(@item)
     provider.stubs(:get_spot_trades).returns([])
@@ -186,6 +192,8 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     @account.update!(currency: "USD")
 
     provider = mock
+
+    provider.stubs(get_deposits: [], get_withdrawals: [])
     @item.stubs(:binance_provider).returns(provider)
     @ba.stubs(:binance_item).returns(@item)
 
@@ -238,6 +246,22 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     assert_equal 164.78, trade.entryable.fee.to_f
   end
 
+  test "remembers the transactions of deposits and withdrawals, and keeps them when the list cannot be read" do
+    provider = mock
+    provider.stubs(get_all_p2p_trades: [], get_spot_trades: [], get_futures_trades: [], get_spot_price: nil)
+    provider.stubs(:get_deposits).returns([ { "txId" => "0xABC" } ], [])
+    provider.stubs(:get_withdrawals).returns([ { "txId" => "0xdef" }, { "txId" => nil } ], [])
+    @ba.unstub(:binance_item)
+    @ba.stubs(:binance_item).returns(stub(binance_provider: provider, family: @family, sync_start_date: 100.days.ago.to_date))
+
+    BinanceAccount::Processor.new(@ba).process
+    assert_equal %w[0xabc 0xdef], @ba.reload.raw_transactions_payload["chain"].keys.sort
+
+    provider.stubs(:get_deposits).raises(Provider::Binance::ApiError, "no permission")
+    BinanceAccount::Processor.new(@ba).process
+    assert_equal %w[0xabc 0xdef], @ba.reload.raw_transactions_payload["chain"].keys.sort
+  end
+
   test "skips processing if P2P external_id already exists" do
     @family.update!(currency: "USD")
     @account.update!(currency: "USD")
@@ -253,6 +277,8 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
     )
 
     provider = mock
+
+    provider.stubs(get_deposits: [], get_withdrawals: [])
     @item.stubs(:binance_provider).returns(provider)
     @ba.stubs(:binance_item).returns(@item)
     provider.stubs(:get_spot_trades).returns([])

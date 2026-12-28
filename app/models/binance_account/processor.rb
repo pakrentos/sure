@@ -130,8 +130,34 @@ class BinanceAccount::Processor
         "spot"       => merged_spot,
         "futures"    => merged_futures,
         "p2p"        => merged_p2p,
+        "chain"      => fetch_chain_transactions(provider),
         "fetched_at" => Time.current.iso8601
       })
+    end
+
+    # The transactions behind this account's deposits and withdrawals, as
+    # { hash => day }, so that a wallet's transfer to the exchange is known to be
+    # one's own (OnchainMovement). A list that cannot be read must not cost the
+    # rest of the sync: what is known stays, and the next one asks again.
+    def fetch_chain_transactions(provider)
+      known = binance_account.raw_transactions_payload&.dig("chain") || {}
+      last_read = binance_account.raw_transactions_payload&.dig("fetched_at")&.to_date if known.any?
+      from = last_read ? last_read - 7.days : (binance_account.binance_item&.sync_start_date || 1.year.ago).to_date
+
+      found = {}
+      while from <= Date.current
+        to = [ from + 89.days, Date.current ].min
+        window = { start_time: from.beginning_of_day.to_i * 1000, end_time: [ to.end_of_day, Time.current ].min.to_i * 1000 }
+        (Array(provider.get_deposits(**window)) + Array(provider.get_withdrawals(**window))).each do |transfer|
+          found[transfer["txId"].to_s.downcase] = to.to_s if transfer["txId"].present?
+        end
+        from = to + 1.day
+      end
+
+      known.merge(found)
+    rescue Provider::Binance::Error, *Provider::HttpTransport::TRANSPORT_ERRORS => e
+      Rails.logger.warn("BinanceAccount::Processor - deposits and withdrawals not read: #{e.class}")
+      known
     end
 
     # Fetches only trades newer than what is already cached for the given pair.
@@ -444,7 +470,7 @@ class BinanceAccount::Processor
                 currency:    fiat_currency,
                 external_id: funding_external_id,
                 source:      "binance",
-                entryable:   Transaction.new
+                entryable:   Transaction.new(kind: "funds_movement")
               )
 
               account.entries.create!(
@@ -489,7 +515,7 @@ class BinanceAccount::Processor
                 currency:    fiat_currency,
                 external_id: funding_external_id,
                 source:      "binance",
-                entryable:   Transaction.new
+                entryable:   Transaction.new(kind: "funds_movement")
               )
             end
           end

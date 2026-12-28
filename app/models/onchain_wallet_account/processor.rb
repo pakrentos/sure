@@ -245,7 +245,7 @@ class OnchainWalletAccount::Processor
         price = exact_price_on(security, date)
 
         if price
-          import_trade(security, movement, date, amount, price)
+          OnchainMovement.new(import_trade(security, movement, date, amount, price)).settle!(movement["counterparty"].to_h)
         else
           import_display_only_entry(movement, date, amount)
         end
@@ -366,14 +366,14 @@ class OnchainWalletAccount::Processor
       # Computed independently of the per-entry predicate below, so the
       # `account.sync_later` trigger can't silently stop firing if that
       # predicate is ever relaxed.
-      amount_changed = entries.any? { |entry| !entry.amount.zero? }
+      amount_changed = entries.any? { |entry| entry.amount != OnchainMovement.new(entry).trade_amount }
 
       count = entries.count do |entry|
         trade = entry.entryable
         expected_name = movement_name(trade.qty.to_d)
         already_normalized = trade.investment_activity_label == TRANSFER_LABEL &&
                              entry.name == expected_name &&
-                             entry.amount.zero?
+                             entry.amount == OnchainMovement.new(entry).trade_amount
         next false if already_normalized
 
         Entry.transaction do
@@ -381,7 +381,7 @@ class OnchainWalletAccount::Processor
           # One write for both entry columns — the name wording and the
           # cash-neutral amount (a pre-fix signed value here is what leaves the
           # phantom cash on a wallet that never moves again).
-          entry.update!(name: expected_name, amount: 0)
+          entry.update!(name: expected_name, amount: OnchainMovement.new(entry).trade_amount)
         end
         true
       end
@@ -406,13 +406,14 @@ class OnchainWalletAccount::Processor
       return false if price.nil?
 
       Entry.transaction do
-        write_trade(
+        trade_entry = write_trade(
           security: security,
           external_id: entry.external_id,
           date: entry.date,
           quantity: amount,
           price: price
         )
+        OnchainMovement.new(trade_entry).settle!(movement["counterparty"].to_h)
       end
 
       true

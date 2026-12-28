@@ -1,0 +1,28 @@
+<%# locals: (movement:, badge: false) %>
+<dl class="space-y-3 px-3 py-2 text-sm">
+  <% if badge %>
+    <div class="flex items-center justify-between gap-4">
+      <dt class="text-secondary"><%= t("onchain_movements.facts.what") %></dt>
+      <dd class="min-w-0"><%= render "onchain_movements/badge", movement: movement %></dd>
+    </div>
+  <% end %>
+  <div class="flex items-center justify-between gap-4">
+    <dt class="text-secondary"><%= t("onchain_movements.facts.value") %></dt>
+    <dd class="text-primary privacy-sensitive"><%= format_money(movement.value) %></dd>
+  </div>
+  <% if movement.counterparty.present? %>
+    <div class="flex items-start justify-between gap-4">
+      <dt class="text-secondary shrink-0"><%= t("onchain_movements.facts.#{movement.incoming? ? "from" : "to"}") %></dt>
+      <dd class="text-primary text-right min-w-0">
+        <% if movement.counterparty_name.present? %><p><%= movement.counterparty_name %></p><% end %>
+        <p class="font-mono text-xs break-all"><%= movement.counterparty %></p>
+      </dd>
+    </div>
+  <% end %>
+  <% if movement.explorer_url %>
+    <div class="flex items-center justify-between gap-4">
+      <dt class="text-secondary"><%= t("onchain_movements.facts.transaction") %></dt>
+      <dd><%= link_to t("onchain_movements.facts.open_explorer"), movement.explorer_url, target: "_blank", rel: "noopener noreferrer", class: "underline text-primary" %></dd>
+    </div>
+  <% end %>
+</dl>

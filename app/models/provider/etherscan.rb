@@ -76,7 +76,8 @@ class Provider::Etherscan
           name: nil,
           decimals: 18,
           raw_amount: raw_amount,
-          timestamp: parse_time(transaction["timeStamp"])
+          timestamp: parse_time(transaction["timeStamp"]),
+          counterparty: counterparty_of(transaction, raw_amount)
         }
       end
     end
@@ -96,9 +97,14 @@ class Provider::Etherscan
           name: transfer["tokenName"],
           decimals: transfer["tokenDecimal"].to_i,
           raw_amount: raw_amount,
-          timestamp: parse_time(transfer["timeStamp"])
+          timestamp: parse_time(transfer["timeStamp"]),
+          counterparty: counterparty_of(transfer, raw_amount)
         }
       end
+    end
+
+    def counterparty_of(transfer, raw_amount)
+      { hash: transfer["hash"], counterparty: transfer[raw_amount.positive? ? "from" : "to"].to_s.downcase.presence }
     end
 
     # See Provider::Blockscout#transfer_external_id: the log index is what makes

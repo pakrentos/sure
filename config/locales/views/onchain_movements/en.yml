@@ -1,0 +1,49 @@
+---
+en:
+  onchain_movements:
+    badge:
+      tooltip: What was this transfer for?
+    edit:
+      all_unsorted:
+        one: 1 unsorted transfer
+        other: "All %{count} unsorted"
+      always_from: Do the same with everything from this address
+      always_to: Do the same with everything sent to this address
+      save: Save
+      suggestion: "This looks like the previous “%{category}”: a similar amount about a month apart."
+      what_label: What was it?
+    facts:
+      from: From
+      open_explorer: Open in the explorer
+      to: To
+      transaction: Transaction
+      value: Value that day
+      what: What was it?
+    index:
+      always: Always, for this address
+      empty: Everything is sorted.
+      looks_like: "looks like %{category}"
+      save: Save
+      show_all: Show all
+      show_unsorted: Show unsorted
+      title: Crypto transfers
+      unsorted_count:
+        one: 1 unsorted
+        other: "%{count} unsorted"
+        zero: Everything is sorted
+    options:
+      expense: Spending
+      income: Income
+      neutral: Neither income nor spending
+      uncategorized: Without a category
+    treatments:
+      exchange: Swap or deposit
+      flow: Without a category
+      own: Between my accounts
+      unsorted: What was it?
+    update:
+      success: Saved.
+    update_all:
+      success:
+        one: 1 transfer saved.
+        other: "%{count} transfers saved."

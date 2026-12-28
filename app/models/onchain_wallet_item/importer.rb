@@ -218,7 +218,8 @@ class OnchainWalletItem::Importer
         "symbol" => movement.symbol,
         "contract" => movement.contract_key,
         "amount" => normalize(movement.amount).to_s("F"),
-        "date" => movement.date.to_s
+        "date" => movement.date.to_s,
+        **(movement.counterparty ? { "counterparty" => movement.counterparty.stringify_keys } : {})
       }
     end
 

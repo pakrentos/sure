@@ -1,0 +1,10 @@
+<%# locals: (movement:) %>
+<% color = movement.treatment.blank? ? "var(--color-warning)" : (movement.category&.color || "var(--color-gray-500)") %>
+<%= link_to edit_onchain_movement_path(movement.entry),
+      data: { turbo_frame: "modal", turbo_prefetch: false },
+      title: t("onchain_movements.badge.tooltip"),
+      class: "inline-flex items-center gap-1 max-w-full text-xs font-medium rounded-full px-2.5 py-1 hover:opacity-80 transition-opacity",
+      style: "background-color: color-mix(in oklab, #{color} 15%, transparent); border: 1px solid color-mix(in oklab, #{color} 25%, transparent); color: #{color};" do %>
+  <span class="truncate"><%= onchain_movement_label(movement) %></span>
+  <%= icon "chevron-down", size: "xs", color: "current" %>
+<% end %>

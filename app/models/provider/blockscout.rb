@@ -113,7 +113,8 @@ class Provider::Blockscout
           symbol: nil,
           decimals: 18,
           raw_amount: raw_amount,
-          timestamp: parse_time(transaction["timestamp"])
+          timestamp: parse_time(transaction["timestamp"]),
+          counterparty: counterparty_of(transaction, transaction["hash"], raw_amount)
         }
       end
     end
@@ -134,9 +135,23 @@ class Provider::Blockscout
           symbol: token_data["symbol"],
           decimals: (total["decimals"] || token_data["decimals"]).to_i,
           raw_amount: raw_amount,
-          timestamp: parse_time(transfer["timestamp"])
+          timestamp: parse_time(transfer["timestamp"]),
+          counterparty: counterparty_of(transfer, transfer["transaction_hash"], raw_amount)
         }
       end
+    end
+
+    # A public tag says more than a contract's own name, which is often only
+    # the kind of proxy it is.
+    def counterparty_of(transfer, transaction_hash, raw_amount)
+      other = transfer[raw_amount.positive? ? "from" : "to"].to_h
+
+      {
+        hash: transaction_hash,
+        counterparty: other["hash"].to_s.downcase.presence,
+        name: other.dig("metadata", "tags").to_a.filter_map { |tag| tag["name"].presence }.first || other["ens_domain_name"].presence || other["name"].presence,
+        contract: other["is_contract"] == true
+      }
     end
 
     # A transaction can emit several transfers of the same token involving the

@@ -11,6 +11,11 @@ image of the same release can run on the same data.
   `api.blockscout.com`. Base and Polygon need its paid plan, so they are read from Rabby, without transfer history.
 - **`POST /api/v1/transfers`**: links two transactions as a confirmed transfer. The browser extension that imports the banks calls it.
 
+- **What crypto transfers were for** (`OnchainMovement`, `/onchain_movements`): a wallet's transfer can be income or spending with a
+  category, one's own money moving, or a swap, by hand, by address, or recognised. The choice lives in the trade's `extra`.
+- **Binance P2P** (`BinanceAccount::P2pMatcher`): the fiat side is never spending and is linked to the bank payment, small change allowed.
+  Deposits and withdrawals are read so that a wallet's transfer to Binance is known to be one's own.
+
 ## Building
 
 `Dockerfile.ours` puts this branch on top of the upstream image, so it builds in minutes on the server itself:

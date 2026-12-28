@@ -148,6 +148,10 @@ Rails.application.routes.draw do
   end
 
   # Self-custody / on-chain wallets
+  resources :onchain_movements, only: %i[index edit update] do
+    patch :update_all, on: :collection
+  end
+
   resources :onchain_wallet_items, only: [ :update, :destroy ] do
     collection do
       get :new_wallet

@@ -204,7 +204,8 @@ class Onchain::EvmAdapter
           symbol: transfer[:symbol].presence || definition.native.symbol,
           contract: transfer[:contract],
           amount: amount,
-          timestamp: transfer[:timestamp]
+          timestamp: transfer[:timestamp],
+          counterparty: transfer[:counterparty]
         )
       end
     end

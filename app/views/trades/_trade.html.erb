@@ -2,6 +2,7 @@
 
 <% trade = entry.entryable %>
 <% trade_logo_url = trade.security&.display_logo_url %>
+<% movement = OnchainMovement.new(entry) if OnchainMovement.for?(trade) %>
 
 <%= turbo_frame_tag dom_id(entry) do %>
   <%= turbo_frame_tag dom_id(trade) do %>
@@ -37,7 +38,7 @@
             </div>
 
             <div class="flex lg:hidden">
-              <%= render "investment_activity/quick_edit_badge", entry: entry, entryable: trade %>
+              <%= movement ? render("onchain_movements/badge", movement: movement) : render("investment_activity/quick_edit_badge", entry: entry, entryable: trade) %>
             </div>
 
             <div class="truncate flex-shrink">
@@ -63,7 +64,7 @@
       </div>
 
       <div class="hidden lg:flex col-span-2 items-center">
-        <%= render "investment_activity/quick_edit_badge", entry: entry, entryable: trade %>
+        <%= movement ? render("onchain_movements/badge", movement: movement) : render("investment_activity/quick_edit_badge", entry: entry, entryable: trade) %>
       </div>
 
       <div class="shrink-0 col-span-4 lg:col-span-2 ml-auto flex items-center justify-end gap-2">
@@ -77,9 +78,14 @@
           <% end %>
         <% end %>
 
-        <%= content_tag :p,
-                    format_money(-entry.amount_money),
-                    class: ["privacy-sensitive", "text-green-600": entry.amount.negative?] %>
+        <% if movement %>
+          <%# What the coins were worth: the row itself moves no cash, and a flow's money is on the transaction beside it. %>
+          <%= tag.p format_money(movement.value), class: "privacy-sensitive text-secondary" %>
+        <% else %>
+          <%= content_tag :p,
+                      format_money(-entry.amount_money),
+                      class: ["privacy-sensitive", "text-green-600": entry.amount.negative?] %>
+        <% end %>
       </div>
     </div>
   <% end %>

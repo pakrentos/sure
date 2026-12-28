@@ -141,6 +141,15 @@ class Provider::Binance
     end
   end
 
+  # Coins received from and sent to other wallets, at most 90 days per call.
+  def get_deposits(start_time:, end_time:)
+    signed_get("/sapi/v1/capital/deposit/hisrec", extra_params: { "startTime" => start_time.to_s, "endTime" => end_time.to_s, "limit" => "1000" })
+  end
+
+  def get_withdrawals(start_time:, end_time:)
+    signed_get("/sapi/v1/capital/withdraw/history", extra_params: { "startTime" => start_time.to_s, "endTime" => end_time.to_s, "limit" => "1000" })
+  end
+
   private
 
     def signed_get(path, extra_params: {}, base_url: SPOT_BASE_URL)

@@ -1,0 +1,160 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class OnchainMovementTest < ActiveSupport::TestCase
+  include OnchainTestHelper
+
+  PAYER = "0x765c0c3f106cd7550d3c126914a796230c40e1da"
+
+  setup do
+    register_fake_chain!
+    @family = families(:dylan_family)
+    @salary = @family.categories.create!(name: "Salary", color: "#22c55e", lucide_icon: "banknote")
+    @item = create_onchain_wallet_item(family: @family)
+    @row = create_onchain_wallet_account(item: @item, asset: fake_native_asset(quantity: 100))
+    @account = link_onchain_wallet_account!(@row)
+    @security = Onchain::SecurityResolver.resolve(symbol: "FAKE", name: "Fake Coin")
+    (0..200).each { |days| @security.prices.create!(date: days.days.ago.to_date, price: 2, currency: "USD") }
+  end
+
+  teardown { unregister_fake_chain! }
+
+  test "a movement nobody has explained moves no money" do
+    entry = receive("a", 3000)
+
+    assert_nil movement(entry).treatment
+    assert_equal [ entry.id ], OnchainMovement.unsorted(@family.accounts).pluck(:id)
+    assert_equal 0, entry.amount
+    assert_empty flows
+  end
+
+  test "a salary is income of its category, at the day's price, and leaves cash alone" do
+    entry = receive("a", 3000)
+    before = income
+
+    movement(entry).choose!(treatment: "flow", category_id: @salary.id)
+
+    flow = flows.sole
+    assert_equal [ 6000, -6000, entry.date ], [ entry.reload.amount, flow.amount, flow.date ]
+    assert_equal @salary, flow.entryable.category
+    assert_equal 6000, income - before
+    assert_empty OnchainMovement.unsorted(@family.accounts)
+  end
+
+  test "a payment is spending" do
+    entry = receive("a", -50, name: "Shop")
+    movement(entry).choose!(treatment: "flow", category_id: @salary.id)
+
+    assert_equal [ -100, 100 ], [ entry.reload.amount, flows.sole.amount ]
+    assert_equal "50 FAKE → Shop", flows.sole.name
+  end
+
+  test "the next sync keeps the choice, and a category set on the transaction itself" do
+    entry = receive("a", 3000)
+    movement(entry).choose!(treatment: "flow", category_id: @salary.id)
+    other = @family.categories.create!(name: "Bonus", color: "#22c55e", lucide_icon: "gift")
+    flows.sole.entryable.update!(category: other)
+
+    2.times { process }
+    OnchainWalletAccount::Processor.new(@row).repair_display_only_movements
+
+    assert_equal 6000, entry.reload.amount
+    assert_equal other, flows.sole.entryable.category
+  end
+
+  test "taking the choice back removes the income" do
+    entry = receive("a", 3000)
+    movement(entry).choose!(treatment: "flow", category_id: @salary.id)
+    movement(entry.reload).choose!(treatment: "")
+
+    assert_equal 0, entry.reload.amount
+    assert_empty flows
+    assert_nil movement(entry).treatment
+  end
+
+  test "always covers what is already there and what comes later, in the same direction only" do
+    first, second = receive("a", 3000), receive("b", 3000, days: 40)
+    sent_back = receive("c", -10)
+    movement(first).choose!(treatment: "flow", category_id: @salary.id, always: true)
+
+    later = receive("d", 5100, days: 0)
+
+    assert_equal [ 6000, 6000, 10_200 ], [ first, second, later ].map { |entry| entry.reload.amount }
+    assert_equal 0, sent_back.reload.amount
+    assert_equal "rule", movement(later).data["by"]
+  end
+
+  test "one's own choice wins over the rule for the address" do
+    first, second = receive("a", 3000), receive("b", 3000, days: 40)
+    movement(second).choose!(treatment: "own")
+    movement(first).choose!(treatment: "flow", category_id: @salary.id, always: true)
+
+    assert_equal "own", movement(second.reload).treatment
+    assert_equal 0, second.amount
+  end
+
+  test "a payment from a new address a month later is suggested, not decided" do
+    movement(receive("a", 3000, days: 40)).choose!(treatment: "flow", category_id: @salary.id)
+
+    similar = receive("b", 5100, days: 10, from: "0xnew")
+    small = receive("c", 100, days: 10, from: "0xnew")
+    soon = receive("d", 3000, days: 38, from: "0xnew")
+
+    assert_nil movement(similar).treatment
+    assert_equal @salary, movement(similar).suggested_category
+    assert_nil movement(small).suggested_category
+    assert_nil movement(soon).suggested_category
+  end
+
+  test "own wallets, the exchange and contracts are recognised" do
+    create_onchain_wallet_account(item: @item, address: FAKE_ADDRESS_ALT)
+    binance = BinanceItem.create!(family: @family, name: "Binance", api_key: "k", api_secret: "s")
+    binance.binance_accounts.create!(name: "Binance", account_type: "combined", currency: "USD",
+      raw_transactions_payload: { "chain" => { "0xhash-deposit" => "2026-10-12" } })
+
+    assert_equal "own", movement(receive("own", -5, from: FAKE_ADDRESS_ALT)).treatment
+    assert_equal "own", movement(receive("deposit", -5)).treatment
+    assert_equal "exchange", movement(receive("swap", -5, contract: true, name: "Router")).treatment
+    assert_nil movement(receive("multisig", 5, contract: true, name: "SafeProxy")).treatment
+  end
+
+  test "what becomes known later is recognised then" do
+    entry = receive("a", -5, from: FAKE_ADDRESS_ALT)
+    assert_nil movement(entry).treatment
+
+    create_onchain_wallet_account(item: @item, address: FAKE_ADDRESS_ALT)
+    OnchainMovement.settle_unsorted!(@family)
+
+    assert_equal "own", movement(entry.reload).treatment
+  end
+
+  test "another family's category is not accepted" do
+    entry = receive("a", 3000)
+    foreign = families(:empty).categories.create!(name: "Foreign", color: "#22c55e", lucide_icon: "gift")
+
+    assert_raises(ActiveRecord::RecordNotFound) { movement(entry).choose!(treatment: "flow", category_id: foreign.id) }
+    assert_equal 0, entry.reload.amount
+  end
+
+  private
+    def movement(entry) = OnchainMovement.new(entry)
+
+    def receive(id, amount, days: 10, from: PAYER, contract: false, name: nil)
+      facts = { "hash" => "0xhash-#{id}", "counterparty" => from, "name" => name, "contract" => contract }
+      movements = Array(@row.raw_movements_payload&.dig("movements"))
+      @row.update!(raw_movements_payload: { "movements" => movements + [
+        { "external_id" => id, "symbol" => "FAKE", "amount" => amount.to_s, "date" => days.days.ago.to_date.to_s, "counterparty" => facts }
+      ] })
+      process
+      @account.entries.find_by!(external_id: "onchain_#{@row.id}_#{id}")
+    end
+
+    def process = OnchainWalletAccount::Processor.new(@row.reload).process
+
+    def flows = @account.entries.where("external_id LIKE '%_flow'")
+
+    def income
+      IncomeStatement.new(@family.reload).totals(date_range: 1.year.ago.to_date..Date.current).income_money.amount
+    end
+end

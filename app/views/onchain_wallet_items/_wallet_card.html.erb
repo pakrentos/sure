@@ -77,6 +77,7 @@
     <% unless onchain_wallet_item.scheduled_for_deletion? %>
       <div class="space-y-4 mt-4">
         <% if card[:accounts].any? %>
+          <%= link_to t(".sort_movements"), onchain_movements_path, class: "text-sm underline text-secondary" %>
           <%= render "accounts/index/account_groups", accounts: card[:accounts] %>
         <% else %>
           <div class="p-4 flex flex-col gap-3 items-center justify-center">

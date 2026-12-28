@@ -52,6 +52,8 @@ class OnchainWalletItem::Syncer
   # Runs for every linked asset, not just the ones that changed on chain: what
   # changed here is the price history, which no chain read can tell us about.
   def perform_post_sync
+    settle_movements
+
     linked_accounts.each do |onchain_account|
       processor = onchain_account.processor
       post_sync_step(onchain_account, "movement repair") { processor.repair_display_only_movements }
@@ -60,6 +62,20 @@ class OnchainWalletItem::Syncer
   end
 
   private
+    def settle_movements
+      OnchainMovement.settle_unsorted!(onchain_wallet_item.family)
+    rescue StandardError => e
+      DebugLogEntry.capture(
+        category: "provider_sync_error",
+        level: "warn",
+        message: "On-chain movements could not be sorted: #{e.class}",
+        source: self.class.name,
+        provider_key: "onchain_wallet",
+        family: onchain_wallet_item.family,
+        metadata: { error: e.message }
+      )
+    end
+
     # One asset's failing step must not stop the other step or the other assets.
     def post_sync_step(onchain_account, label)
       yield

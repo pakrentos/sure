@@ -1,0 +1,55 @@
+---
+ru:
+  onchain_movements:
+    badge:
+      tooltip: Что это был за перевод?
+    edit:
+      all_unsorted:
+        few: "Все неразобранные: %{count}"
+        many: "Все неразобранные: %{count}"
+        one: "Все неразобранные: %{count}"
+        other: "Все неразобранные: %{count}"
+      always_from: Так же со всем, что придёт с этого адреса
+      always_to: Так же со всем, что уйдёт на этот адрес
+      save: Сохранить
+      suggestion: "Похоже на прошлый раз («%{category}»): сумма близкая, прошёл примерно месяц."
+      what_label: Что это?
+    facts:
+      from: От кого
+      open_explorer: Открыть в обозревателе
+      to: Кому
+      transaction: Транзакция
+      value: Стоимость в тот день
+      what: Что это?
+    index:
+      always: Всегда для этого адреса
+      empty: Всё разобрано.
+      looks_like: "похоже: %{category}"
+      save: Сохранить
+      show_all: Показать все
+      show_unsorted: Только неразобранные
+      title: Движения криптовалюты
+      unsorted_count:
+        few: "Не разобрано: %{count}"
+        many: "Не разобрано: %{count}"
+        one: "Не разобрано: %{count}"
+        other: "Не разобрано: %{count}"
+        zero: Всё разобрано
+    options:
+      expense: Расход
+      income: Доход
+      neutral: Не доход и не расход
+      uncategorized: Без категории
+    treatments:
+      exchange: Обмен или вложение
+      flow: Без категории
+      own: Между моими счетами
+      unsorted: Что это?
+    update:
+      success: Сохранено.
+    update_all:
+      success:
+        few: "Сохранено: %{count}."
+        many: "Сохранено: %{count}."
+        one: "Сохранено: %{count}."
+        other: "Сохранено: %{count}."

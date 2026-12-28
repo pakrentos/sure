@@ -44,6 +44,10 @@
 
   <% trade = entry.trade %>
 
+  <% if OnchainMovement.for?(trade) %>
+    <div class="mb-4"><%= render "onchain_movements/facts", movement: OnchainMovement.new(entry), badge: true %></div>
+  <% end %>
+
   <% unless trade.security.cash? %>
   <div class="mb-2">
     <%= render DS::Disclosure.new(title: t(".overview"), open: true) do %>

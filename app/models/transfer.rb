@@ -316,8 +316,13 @@ class Transfer < ApplicationRecord
       errors.add(:base, :opposite_amounts) unless inflow_amount_raw.negative? && outflow_amount_raw.positive?
 
       if inflow_entry.currency == outflow_entry.currency
-        errors.add(:base, :opposite_amounts) if inflow_amount_raw + outflow_amount_raw != 0
+        errors.add(:base, :opposite_amounts) if inflow_amount_raw + outflow_amount_raw != 0 && !p2p_change?(inflow_entry, outflow_entry)
       end
+    end
+
+    # A P2P order's total and the payment for it may differ by small change.
+    def p2p_change?(*sides)
+      sides.any? { |side| BinanceAccount::P2pMatcher.leg?(side) } && BinanceAccount::P2pMatcher.within_tolerance?(*sides)
     end
 
     def transfer_within_date_range
