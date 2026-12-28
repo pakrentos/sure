@@ -20,6 +20,10 @@ class BinanceAccount::Processor
 
   TRADE_PAGE_LIMIT = 1000
 
+  # Binance's own status codes: credited (6 is not yet withdrawable) and sent.
+  COMPLETED_DEPOSIT = [ 1, 6 ].freeze
+  COMPLETED_WITHDRAWAL = 6
+
   attr_reader :binance_account
 
   def initialize(binance_account)
@@ -150,15 +154,32 @@ class BinanceAccount::Processor
       while from <= Date.current
         to = [ from + 89.days, Date.current ].min
         window = { start_time: from.beginning_of_day.to_i * 1000, end_time: [ to.end_of_day, Time.current ].min.to_i * 1000 }
-        (Array(provider.get_deposits(**window)) + Array(provider.get_withdrawals(**window))).each do |transfer|
-          found[transfer["txId"].to_s.downcase] = to.to_s if transfer["txId"].present?
-        end
+        deposits = Array(provider.get_deposits(**window)).select { |transfer| COMPLETED_DEPOSIT.include?(transfer["status"].to_i) }
+        withdrawals = Array(provider.get_withdrawals(**window)).select { |transfer| transfer["status"].to_i == COMPLETED_WITHDRAWAL }
+        (deposits + withdrawals).each { |transfer| found[transfer["txId"].to_s.downcase] = to.to_s if transfer["txId"].present? }
+        deposits.each { |transfer| book_coins(transfer, transfer["amount"].to_d, Time.zone.at(transfer["insertTime"].to_i / 1000).to_date) }
+        withdrawals.each { |transfer| book_coins(transfer, -(transfer["amount"].to_d + transfer["transactionFee"].to_d), Date.parse(transfer["applyTime"])) }
         from = to + 1.day
       end
 
       remember("chain" => known.merge(found), "chain_read_on" => Date.current.to_s)
     rescue Provider::Binance::Error, *Provider::HttpTransport::TRANSPORT_ERRORS => e
       Rails.logger.warn("BinanceAccount::Processor - deposits and withdrawals not read: #{e.class}")
+    end
+
+    # Coins coming in and going out, at no cash. Without them the history is
+    # rebuilt from sales alone, as if what was sold had always been here.
+    def book_coins(transfer, quantity, date)
+      security = BinanceAccount::SecurityResolver.resolve("CRYPTO:#{transfer["coin"]}", transfer["coin"])
+      return if security.nil? || quantity.zero?
+
+      Account::ProviderImportAdapter.new(binance_account.current_account).import_trade(
+        security: security, quantity: quantity, date: date, amount: 0, currency: "USD",
+        price: security.prices.find_by(date: date, currency: "USD")&.price || 0,
+        name: I18n.t("onchain_wallet_item.movement.#{quantity.positive? ? "received" : "sent"}",
+          locale: binance_account.binance_item.family.locale, quantity: quantity.abs.to_s("F").delete_suffix(".0"), symbol: transfer["coin"]),
+        external_id: "binance_transfer_#{transfer["id"].presence || transfer["txId"]}", source: "binance", activity_label: "Transfer"
+      )
     end
 
     # Fetches only trades newer than what is already cached for the given pair.

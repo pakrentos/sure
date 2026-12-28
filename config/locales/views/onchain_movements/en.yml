@@ -32,14 +32,16 @@ en:
         other: "%{count} unsorted"
         zero: Everything is sorted
     options:
+      exchange: Swap, bridge or DeFi deposit
       expense: Spending
       income: Income
       neutral: Neither income nor spending
+      own: Between my own accounts
       uncategorized: Without a category
     treatments:
-      exchange: Swap or deposit
+      exchange: Swap
       flow: Without a category
-      own: Between my accounts
+      own: Own transfer
       unsorted: What was it?
     update:
       success: Saved.

@@ -36,14 +36,16 @@ ru:
         other: "Не разобрано: %{count}"
         zero: Всё разобрано
     options:
+      exchange: Обмен, мост или вложение
       expense: Расход
       income: Доход
       neutral: Не доход и не расход
+      own: Между моими счетами
       uncategorized: Без категории
     treatments:
-      exchange: Обмен или вложение
+      exchange: Обмен
       flow: Без категории
-      own: Между моими счетами
+      own: Перевод себе
       unsorted: Что это?
     update:
       success: Сохранено.

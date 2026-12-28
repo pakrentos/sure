@@ -7,7 +7,7 @@ module OnchainMovementsHelper
 
     grouped_options_for_select(
       {
-        t("onchain_movements.options.neutral") => %w[own exchange].map { |treatment| [ t("onchain_movements.treatments.#{treatment}"), treatment ] },
+        t("onchain_movements.options.neutral") => %w[own exchange].map { |treatment| [ t("onchain_movements.options.#{treatment}"), treatment ] },
         t("onchain_movements.options.#{movement.incoming? ? "income" : "expense"}") => [ [ t("onchain_movements.options.uncategorized"), "flow" ], *categories ]
       },
       selected

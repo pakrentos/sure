@@ -27,14 +27,13 @@
           </label>
         <% end %>
 
-        <div class="flex items-center justify-between gap-2">
-          <% if @unsorted_count.positive? %>
+        <%= form.submit t(".save") %>
+
+        <% if @unsorted_count.positive? %>
+          <p class="text-center">
             <%= link_to t(".all_unsorted", count: @unsorted_count), onchain_movements_path, data: { turbo_frame: "_top" }, class: "text-sm underline text-secondary" %>
-          <% else %>
-            <span></span>
-          <% end %>
-          <%= form.submit t(".save") %>
-        </div>
+          </p>
+        <% end %>
       <% end %>
     </div>
   <% end %>

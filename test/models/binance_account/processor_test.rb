@@ -249,13 +249,21 @@ class BinanceAccount::ProcessorTest < ActiveSupport::TestCase
   test "remembers the transactions of deposits and withdrawals, and keeps them when the list cannot be read" do
     provider = mock
     provider.stubs(get_all_p2p_trades: [], get_spot_trades: [], get_futures_trades: [], get_spot_price: nil)
-    provider.stubs(:get_deposits).returns([ { "txId" => "0xABC" } ], [])
-    provider.stubs(:get_withdrawals).returns([ { "txId" => "0xdef" }, { "txId" => nil } ], [])
+    provider.stubs(:get_deposits).returns([
+      { "id" => "1", "txId" => "0xABC", "coin" => "USDT", "amount" => "1000", "status" => 1, "insertTime" => 90.days.ago.to_i * 1000 },
+      { "id" => "2", "txId" => "0xpending", "coin" => "USDT", "amount" => "5", "status" => 0, "insertTime" => 90.days.ago.to_i * 1000 }
+    ], [])
+    provider.stubs(:get_withdrawals).returns([
+      { "id" => "3", "txId" => "0xdef", "coin" => "USDT", "amount" => "99", "transactionFee" => "1", "status" => 6, "applyTime" => 80.days.ago.strftime("%F %T") }
+    ], [])
     @ba.unstub(:binance_item)
     @ba.stubs(:binance_item).returns(stub(binance_provider: provider, family: @family, sync_start_date: 100.days.ago.to_date))
+    BinanceAccount::SecurityResolver.stubs(:resolve).returns(Security.create!(ticker: "CRYPTO:USDT", name: "Tether", offline: true))
 
     BinanceAccount::Processor.new(@ba).process
     assert_equal %w[0xabc 0xdef], @ba.reload.raw_transactions_payload["chain"].keys.sort
+    booked = @account.entries.where("external_id LIKE 'binance_transfer_%'").order(:date)
+    assert_equal [ [ 1000, 0 ], [ -100, 0 ] ], booked.map { |entry| [ entry.trade.qty, entry.amount ] }
 
     provider.stubs(:get_deposits).raises(Provider::Binance::ApiError, "no permission")
     BinanceAccount::Processor.new(@ba).process
