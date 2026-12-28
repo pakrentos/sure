@@ -60,7 +60,7 @@ en:
       paid_for: "Exchange: %{amount}"
       unsorted: What was it?
     update:
-      no_amount: Enter the amount of cash.
+      no_cash: Enter the amount and choose the cash account.
       success: Saved.
     update_all:
       success:

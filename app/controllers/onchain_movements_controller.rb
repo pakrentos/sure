@@ -27,7 +27,7 @@ class OnchainMovementsController < ApplicationController
     choose(@movement, params.require(:movement))
     redirect_back_or_to account_path(@movement.entry.account), notice: t(".success"), status: :see_other
   rescue ArgumentError
-    redirect_back_or_to account_path(@movement.entry.account), alert: t(".no_amount"), status: :see_other
+    redirect_back_or_to account_path(@movement.entry.account), alert: t(".no_cash"), status: :see_other
   end
 
   def update_all
@@ -77,7 +77,7 @@ class OnchainMovementsController < ApplicationController
     end
 
     def record_cash(movement, choice)
-      account = payments.cash_accounts.find(choice[:cash_account_id])
+      account = payments.cash_accounts.find_by(id: choice[:cash_account_id]) or raise ArgumentError, "No cash account"
       amount = choice[:cash_amount].to_s.gsub(/[[:space:]]/, "").tr(",", ".").to_d
 
       OnchainMovement::Payments.record_cash!(movement, account: account, amount: amount)

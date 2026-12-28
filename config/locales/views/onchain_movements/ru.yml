@@ -64,7 +64,7 @@ ru:
       paid_for: "Обмен: %{amount}"
       unsorted: Что это?
     update:
-      no_amount: Укажи сумму наличными.
+      no_cash: Укажи сумму и счёт наличных.
       success: Сохранено.
     update_all:
       success:

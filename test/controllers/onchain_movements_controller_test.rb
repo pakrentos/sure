@@ -85,6 +85,8 @@ class OnchainMovementsControllerTest < ActionDispatch::IntegrationTest
 
     patch onchain_movement_path(coins), params: { movement: { choice: "cash", cash_account_id: cash.id, cash_amount: "" } }
     assert flash[:alert].present?
+    patch onchain_movement_path(coins), params: { movement: { choice: "cash", cash_account_id: "", cash_amount: "100" } }
+    assert flash[:alert].present?
     assert_empty cash.entries
 
     patch onchain_movement_path(coins), params: { movement: { choice: "cash", cash_account_id: cash.id, cash_amount: "86 000,50" } }
