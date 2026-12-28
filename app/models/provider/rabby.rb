@@ -7,8 +7,9 @@
 # paid plan. It has no published contract or terms for third parties, so every
 # failure is an ordinary ApiError: balances keep their last known value.
 #
-# It refuses quick bursts, so requests are spaced out across the whole process,
-# one read costs one request, and a refusal is retried patiently.
+# It limits requests per IP address over a long window, and a refused one counts
+# too. So one read costs one request, requests are spaced out across the whole
+# process, and a refusal is retried only briefly: the next sync will do.
 class Provider::Rabby
   include Provider::EvmExplorer
   include HTTParty
@@ -26,8 +27,8 @@ class Provider::Rabby
   CHAIN_IDS = { "base" => "base", "polygon" => "matic" }.freeze
 
   MIN_REQUEST_INTERVAL = 3
-  MAX_RETRIES = 4
-  RETRY_BASE_DELAY = 5
+  MAX_RETRIES = 2
+  RETRY_BASE_DELAY = 10
 
   default_options.merge!({ timeout: 30 }.merge(httparty_ssl_options))
 
