@@ -194,6 +194,9 @@ class Balance::LinkedInvestmentSeriesNormalizer
     end
 
     def stable_provider_holding_start_date
+      # DeFi positions come and go, and each day's list is complete by itself.
+      return provider_holdings_scope.minimum(:date) if account.account_providers.any? { |link| link.provider.try(:defi?) }
+
       date_security_pairs = provider_holdings_scope
         .group(:date)
         .order(date: :desc)

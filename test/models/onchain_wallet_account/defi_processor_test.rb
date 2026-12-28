@@ -42,6 +42,17 @@ class OnchainWalletAccount::DefiProcessorTest < ActiveSupport::TestCase
     assert_equal({ "DEFI:BASE_40ACRES" => 2000, "DEFI:OP_LYRA2" => 50 }, holdings_on(Date.current), "yesterday stays as it was read")
   end
 
+  test "a new protocol does not restart the account's chart" do
+    sync
+    first_day = Date.current
+    travel_to 1.day.from_now do
+      read("base_40acres" => 2010, "eth_aave3" => 100)
+      sync
+
+      assert_equal first_day, Balance::LinkedInvestmentSeriesNormalizer.supported_history_start_date(@account)
+    end
+  end
+
   test "dust is left out" do
     read("base_40acres" => 2000, "op_lyra2" => 0.4)
     sync
