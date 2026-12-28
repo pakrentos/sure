@@ -34,18 +34,20 @@
                               class: "checkbox checkbox--dark" %>
             <div class="flex-1 min-w-0">
               <p class="font-medium text-primary truncate">
-                <%= row.asset.symbol %>
-                <% if row.native? %>
+                <%= row.asset.details ? row.asset.name : row.asset.symbol %>
+                <% if row.native? && !row.asset.details %>
                   <span class="text-xs text-secondary"><%= t("onchain_wallet_items.token_review_form.native") %></span>
                 <% end %>
               </p>
-              <p class="text-xs text-secondary truncate"><%= row.asset.name %></p>
+              <p class="text-xs text-secondary truncate">
+                <%= row.asset.details ? row.asset.details.map { |part| part["name"] }.join(", ") : row.asset.name %>
+              </p>
               <% unless row.priceable %>
                 <p class="text-xs text-warning"><%= t("onchain_wallet_items.token_review_form.no_price") %></p>
               <% end %>
             </div>
             <p class="text-sm font-medium text-primary shrink-0 tabular-nums">
-              <%= number_with_delimiter(row.asset.quantity.round(8).to_s("F")) %>
+              <%= row.asset.details ? Money.new(row.asset.quantity, "USD").format : number_with_delimiter(row.asset.quantity.round(8).to_s("F")) %>
             </p>
           </label>
         <% end %>

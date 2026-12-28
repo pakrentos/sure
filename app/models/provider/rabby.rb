@@ -7,8 +7,8 @@
 # paid plan. It has no published contract or terms for third parties, so every
 # failure is an ordinary ApiError: balances keep their last known value.
 #
-# It throttles hard — a handful of requests in a row is refused — so one read
-# costs one request and a refusal is retried patiently.
+# It refuses quick bursts, so requests are spaced out across the whole process,
+# one read costs one request, and a refusal is retried patiently.
 class Provider::Rabby
   include Provider::EvmExplorer
   include HTTParty
@@ -25,10 +25,14 @@ class Provider::Rabby
   # them. A chain's native coin carries the chain id in place of a contract.
   CHAIN_IDS = { "base" => "base", "polygon" => "matic" }.freeze
 
+  MIN_REQUEST_INTERVAL = 3
   MAX_RETRIES = 4
   RETRY_BASE_DELAY = 5
 
   default_options.merge!({ timeout: 30 }.merge(httparty_ssl_options))
+
+  THROTTLE = Mutex.new
+  @@next_request_at = 0
 
   attr_reader :chain
 
@@ -124,6 +128,7 @@ class Provider::Rabby
 
       begin
         attempts += 1
+        throttle_request
         translate_transport_errors { handle_response(self.class.get("#{BASE_URL}#{path}", **request_options(query))) }
       rescue RateLimitError => e
         raise if attempts > @max_retries
@@ -131,6 +136,15 @@ class Provider::Rabby
         Rails.logger.warn("Provider::Rabby - rate limited (attempt #{attempts}/#{@max_retries})")
         sleep(RETRY_BASE_DELAY * (2**(attempts - 1)))
         retry
+      end
+    end
+
+    def throttle_request
+      THROTTLE.synchronize do
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        wait = @@next_request_at - now
+        sleep(wait) if wait.positive?
+        @@next_request_at = [ now, @@next_request_at ].max + MIN_REQUEST_INTERVAL
       end
     end
 

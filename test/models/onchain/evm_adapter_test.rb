@@ -56,6 +56,7 @@ class Onchain::EvmAdapterTest < ActiveSupport::TestCase
   end
 
   test "Base is read from Rabby, with its history marked incomplete" do
+    Provider::Rabby.any_instance.stubs(:sleep)
     stub_request(:get, "https://api.rabby.io/v1/user/token_list?id=#{ADDRESS.downcase}&chain_id=base&is_all=false")
       .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: [
         { id: "base", symbol: "ETH", decimals: 18, amount: 0.25, price: 1500, is_core: true },

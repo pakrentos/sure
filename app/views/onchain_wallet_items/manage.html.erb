@@ -39,13 +39,13 @@
               <li class="flex items-center justify-between gap-3 p-3">
                 <div class="min-w-0">
                   <p class="text-sm font-medium text-primary truncate">
-                    <%= onchain_account.symbol %>
-                    <% if onchain_account.native? %>
+                    <%= onchain_account.defi? ? onchain_account.chain_label : onchain_account.symbol %>
+                    <% if onchain_account.native? && !onchain_account.defi? %>
                       <span class="text-xs text-secondary"><%= t(".native") %></span>
                     <% end %>
                   </p>
                   <p class="text-xs text-secondary tabular-nums">
-                    <%= number_with_delimiter(onchain_account.quantity.round(8).to_s("F")) %>
+                    <%= onchain_account.defi? ? Money.new(onchain_account.quantity, "USD").format : number_with_delimiter(onchain_account.quantity.round(8).to_s("F")) %>
                   </p>
                 </div>
 
