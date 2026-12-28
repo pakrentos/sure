@@ -23,6 +23,13 @@ class PaybackTest < ActiveSupport::TestCase
     assert_equal 600, @account.entries.excluding_split_parents.sum(:amount)
   end
 
+  test "the totals above the transactions list agree with the reports" do
+    payback.attach!(entry("Ann", -200))
+    totals = Transaction::Search.new(@family, filters: { "account_ids" => [ @account.id ] }).totals
+
+    assert_equal [ 700, 0 ], [ totals.expense_money.amount, totals.income_money.amount ]
+  end
+
   test "taking it back restores both" do
     ann = entry("Ann", -200)
     payback.attach!(ann)

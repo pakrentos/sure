@@ -23,6 +23,7 @@ image of the same release can run on the same data.
   the money onto the purchase in the list (`payback_drag_controller.js`).
 - **Debts with people** (`Debt`, `/debts`): a person is a tag "Долг: name", their debt is the excluded transactions under it. Crypto
   transfers can be a debt too.
+- **Totals above the transactions list** leave out excluded entries, as the reports do.
 
 ## Building
 

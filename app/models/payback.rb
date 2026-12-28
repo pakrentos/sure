@@ -76,7 +76,7 @@ class Payback
   def repayments_offered(accounts)
     found = self.class.transactions(accounts).where("entries.amount < 0").where(excluded: false, parent_entry_id: nil)
       .where(date: purchase.date - 3..purchase.date + 60)
-      .where("entries.currency <> ? OR -entries.amount <= ?", purchase.currency, purchase.amount * 1.1.to_d)
+      .where("entries.currency <> ? OR -entries.amount BETWEEN ? AND ?", purchase.currency, purchase.amount * 0.02.to_d, purchase.amount * 1.1.to_d)
       .order(:date).limit(60).to_a
 
     (repayments.to_a + found).uniq

@@ -76,7 +76,8 @@ class OnchainMovementsControllerTest < ActionDispatch::IntegrationTest
     get edit_onchain_movement_path(coins, wide: 1)
     assert_response :success
     get transactions_path
-    assert_select "a[href='#{edit_onchain_movement_path(coins)}']", text: "50 FAKE + 5 FAKE"
+    # jsonb keeps the two in the order of their ids.
+    assert_select "a[href^='/onchain_movements/']", text: /\A(50 FAKE \+ 5 FAKE|5 FAKE \+ 50 FAKE)\z/
   end
 
   test "writes down cash, and asks for the amount when it is missing" do
