@@ -108,6 +108,18 @@ class PaybackTest < ActiveSupport::TestCase
     assert_equal [ "Ann" ], Debt.all(@family, @family.accounts).map(&:name)
   end
 
+  test "the same shop is offered first, then the same currency and the nearest days" do
+    near, far = entry("Taxi", 300), entry("ANTHROPIC* CLAUDE SUB", 118, days: 40)
+    refund = entry("ANTHROPIC, USA", -20, days: 1)
+    entry("Too old", 100, days: 120)
+
+    assert_equal [ far, near, @dinner ], Payback.purchases_for(refund, @family.accounts).first(3)
+    assert_nil Payback.shop_in("Anna Viktorovna P.")
+
+    payback.attach!(entry("Ann", -200))
+    assert_equal @dinner, Payback.purchases_for(entry("Bob", -100), @family.accounts).first
+  end
+
   test "what does not fit is refused and changes nothing" do
     ann = Debt.person!(@family, "Ann")
     by_hand = entry("Shop", 100)

@@ -34,8 +34,7 @@ class Payback
   end
 
   def repayments
-    Entry.joins("INNER JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
-      .where(account_id: family.accounts.select(:id))
+    self.class.linked(family.accounts)
       .where("transactions.extra #>> '{#{KEY},purchase_id}' = ?", purchase.id)
       .includes(:account, :entryable).order(:date)
   end
@@ -49,14 +48,28 @@ class Payback
   # chipped in for come first, then the nearest days.
   def self.purchases_for(repayment, accounts, wide: false)
     found = transactions(accounts).where("entries.amount > 0").where(parent_entry_id: nil)
-      .where(date: repayment.date - 90..repayment.date + 3)
-      .select { |entry| new(entry).available? }
+      .where(date: repayment.date - 90..repayment.date + 3).to_a
+    split = Entry.split_parent_ids_among(found.map(&:id))
+    paid_back = linked(repayment.account.family.accounts).pluck(Arel.sql("transactions.extra #>> '{#{KEY},purchase_id}'")).to_set
+    found.select! { |entry| split.include?(entry.id) ? new(entry).available? : entry.entryable.splittable? }
     return found.sort_by(&:date).reverse if wide
 
-    current = purchase_of(repayment)
-    [ current, *found.sort_by { |entry|
-      [ entry.name == repayment.name ? 0 : 1, new(entry).repayments.any? ? 0 : 1, entry.amount >= -repayment.amount ? 0 : 1, (repayment.date - entry.date).abs ]
+    shop = shop_in(repayment.name)
+    [ purchase_of(repayment), *found.sort_by { |entry|
+      [ shop && shop_in(entry.name) == shop ? 0 : 1, entry.currency == repayment.currency ? 0 : 1,
+        paid_back.include?(entry.id) ? 0 : 1, entry.amount >= -repayment.amount ? 0 : 1, (repayment.date - entry.date).abs ]
     }.first(12) ].compact.uniq
+  end
+
+  # "ANTHROPIC* CLAUDE SUB" and "ANTHROPIC, USA" are one shop. People's names,
+  # which end with an initial, say nothing.
+  def self.shop_in(name)
+    name[/\p{L}{4,}/]&.downcase unless name.match?(/\s\p{L}\.?\z/)
+  end
+
+  def self.linked(accounts)
+    Entry.joins("INNER JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
+      .where(account_id: accounts.select(:id)).where("transactions.extra #>> '{#{KEY},purchase_id}' IS NOT NULL")
   end
 
   # Money of the following two months that may have come back for the purchase.

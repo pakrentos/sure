@@ -25,7 +25,13 @@ export default class extends Controller {
     document.removeEventListener("drop", this.boundDrop)
   }
 
+  // Something dragged within the page is not a file to import.
+  #carriesFiles(event) {
+    return event.dataTransfer.types.includes("Files")
+  }
+
   dragEnter(event) {
+    if (!this.#carriesFiles(event)) return
     event.preventDefault()
     this.dragDepth++
     if (this.dragDepth === 1) {
@@ -34,10 +40,12 @@ export default class extends Controller {
   }
 
   dragOver(event) {
+    if (!this.#carriesFiles(event)) return
     event.preventDefault()
   }
 
   dragLeave(event) {
+    if (!this.#carriesFiles(event)) return
     event.preventDefault()
     this.dragDepth--
     if (this.dragDepth <= 0) {
@@ -47,6 +55,7 @@ export default class extends Controller {
   }
 
   drop(event) {
+    if (!this.#carriesFiles(event)) return
     event.preventDefault()
     this.dragDepth = 0
     this.overlayTarget.classList.add("hidden")
