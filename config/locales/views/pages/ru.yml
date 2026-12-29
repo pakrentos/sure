@@ -92,6 +92,16 @@ ru:
         width_label: Ширина
       insights_feed:
         title: Инсайты
+      by_person:
+        title: По людям
+        date_range: 'Доходы и расходы: %{start_date} – %{end_date}'
+        hint: 'По владельцу счёта: трата записана тому, с чьего счёта заплатили.'
+        metric: Деньги
+        together: Вместе
+        net_worth: Капитал сейчас
+        income: Доходы
+        expense: Расходы
+        balance: Осталось
       money_flow:
         title: Доходы / расходы
         date_range: '%{start_date} – %{end_date}'

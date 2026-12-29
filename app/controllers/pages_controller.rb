@@ -14,6 +14,7 @@ class PagesController < ApplicationController
     # to fit beside it, and none is). Users who pair it manually can go half.
     "insights_feed"      => { col_span: "full",   grow: false, min_height: 0, width_toggle: true },
     "cashflow_sankey"    => { col_span: "full",   grow: false, min_height: 384, width_toggle: true },
+    "by_person"          => { col_span: "single", grow: false, min_height: 0, width_toggle: true },
     "money_flow"         => { col_span: "single", grow: false, min_height: 0,   width_toggle: true },
     "spending_trend"     => { col_span: "single", grow: true,  min_height: 208, width_toggle: true },
     "outflows_donut"     => { col_span: "single", grow: false, min_height: 0 },
@@ -183,6 +184,17 @@ class PagesController < ApplicationController
             collapsible: true
           }
         },
+        "by_person" => -> {
+          {
+            key: "by_person",
+            title: "pages.dashboard.by_person.title",
+            partial: "pages/dashboard/by_person",
+            layout: section_layout("by_person"),
+            locals: { breakdown: family_breakdown, period: @period },
+            visible: family_breakdown.available?,
+            collapsible: true
+          }
+        },
         "money_flow" => -> {
           accounts = dashboard_income_statement.eligible_accounts
           {
@@ -294,6 +306,7 @@ class PagesController < ApplicationController
 
       visible = case key
       when "investment_summary" then investment_summary_available?
+      when "by_person" then family_breakdown.available?
       when "insights_feed" then Current.family.insights.visible.exists?
       else @accounts.any?
       end
@@ -308,6 +321,10 @@ class PagesController < ApplicationController
     # Use IncomeStatement for all cashflow data (now includes categorized trades)
     def dashboard_income_statement
       @dashboard_income_statement ||= Current.family.income_statement
+    end
+
+    def family_breakdown
+      @family_breakdown ||= Family::Breakdown.new(Current.family, user: Current.user, period: @period, balance_sheet: @balance_sheet, statement: dashboard_income_statement)
     end
 
     def dashboard_net_totals

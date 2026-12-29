@@ -1,0 +1,27 @@
+<%# locals: (breakdown:, period:, **args) %>
+<% shares = breakdown.shares %>
+<div id="by-person-section" class="px-4 space-y-4">
+  <div class="flex items-center justify-between gap-3">
+    <p class="text-sm text-secondary">
+      <%= t(".date_range", start_date: l(period.date_range.begin, format: :long), end_date: l(period.date_range.end, format: :long)) %>
+    </p>
+    <%= render DS::Tooltip.new(text: t(".hint"), placement: "top-start") %>
+  </div>
+
+  <%= render DS::Table.new(rows: %i[net_worth income expense balance], inset: true, label: t(".title")) do |table| %>
+    <% table.with_column(t(".metric"), row_header: true) { |metric| t("pages.dashboard.by_person.#{metric}") } %>
+    <% shares.each do |share| %>
+      <% table.with_column(share.total? ? t(".together") : share.owner.display_name, numeric: true, class: "privacy-sensitive") do |metric| %>
+        <% amount = share.public_send(metric) %>
+        <% if metric.in?(%i[income expense]) %>
+          <%= link_to format_money(amount, precision: 0),
+                transactions_path(q: { types: [ metric ], status: [ "confirmed" ], start_date: period.date_range.begin, end_date: period.date_range.end, account_ids: share.account_ids }),
+                class: "hover:underline #{"text-success" if metric == :income && amount.positive?}",
+                data: { turbo_frame: "_top" } %>
+        <% else %>
+          <span class="<%= "text-destructive" if amount.negative? %>"><%= format_money(amount, precision: 0) %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

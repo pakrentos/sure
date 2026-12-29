@@ -25,6 +25,9 @@ image of the same release can run on the same data.
   transfers can be a debt too.
 - **Totals above the transactions list** leave out excluded entries, as the reports do.
 
+- **By person** (`Family::Breakdown`, a dashboard widget): net worth, income and spending together and for each account owner. Hidden
+  while one person owns every account.
+
 ## Building
 
 `Dockerfile.ours` puts this branch on top of the upstream image, so it builds in minutes on the server itself:

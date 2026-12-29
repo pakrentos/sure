@@ -84,6 +84,23 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "dashboard breaks the money down by person once two people own accounts" do
+    @family.accounts.update_all(owner_id: @user.id)
+    get root_path
+    assert_select "#by-person-section", count: 0
+
+    member = users(:family_member)
+    account = accounts(:depository)
+    account.account_shares.destroy_all
+    account.update!(owner: member)
+    account.share_with!(@user, permission: "full_control")
+
+    get root_path
+    assert_response :ok
+    assert_select "#by-person-section th", text: member.display_name
+    assert_select "#by-person-section a[href*='account_ids']"
+  end
+
   test "dashboard leaves hidden sections out" do
     @user.update_dashboard_section_hidden("net_worth_chart", true)
 

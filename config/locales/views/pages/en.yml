@@ -164,6 +164,16 @@ en:
         trades: "Trades"
         no_investments: "No investment accounts"
         add_investment: "Add an investment account to track your portfolio"
+      by_person:
+        title: "By person"
+        date_range: "Income and spending: %{start_date} to %{end_date}"
+        hint: "By who owns the account: spending belongs to whoever's account paid for it."
+        metric: "Money"
+        together: "Together"
+        net_worth: "Net worth now"
+        income: "Income"
+        expense: "Expenses"
+        balance: "Left over"
       money_flow:
         title: "Money In / Out"
         date_range: "%{start_date} to %{end_date}"
